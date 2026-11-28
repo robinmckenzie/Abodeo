@@ -6,6 +6,7 @@
 - Review a draft ticket or a plan only when the change is complex, ambiguous or high-risk. The implementation review is mandatory (see below).
 - Use one round by default. Run a second round only when substantial findings were fixed and verification is warranted. Never exceed two rounds per review.
 - Record each round's findings and fixes, the overall change, any findings left open, and whether an optional review was skipped. Tell Robin the outcome and what remains to decide. If Codex cannot be run, say so and provide Robin with the prompt instead.
+- After a plan review, wait for Robin before writing any code.
 
 ## Validation
 
