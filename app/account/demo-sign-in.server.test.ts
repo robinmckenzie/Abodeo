@@ -78,6 +78,18 @@ describe("respondWithDemoSignIn", () => {
       return { capture, value };
     }
 
+    it("marks the next site visit as a demo entry, new or returning (AD #140)", async () => {
+      const first = await openDemo("/demo?label=Acme");
+      expect(first.value("abodeo_demo_entry")).toBe("abodeo_demo_entry=new");
+      const again = await openDemo(
+        "/demo?label=Acme",
+        first.value("abodeo_visitor"),
+      );
+      expect(again.value("abodeo_demo_entry")).toBe(
+        "abodeo_demo_entry=returning",
+      );
+    });
+
     it("gives a new visitor a word and keeps the label from the address", async () => {
       const { capture, value } = await openDemo("/demo?label=Moodys");
       expect(capture.demoUsage?.label).toBe("Moodys");

@@ -9,7 +9,9 @@ import {
   accountSeedPath,
   accountStatusPath,
   authBasePath,
+  demoEventPath,
   type AccountProfileResponse,
+  type DemoEventReport,
   type AccountStatusResponse,
   type SeedSaveResponse,
   type SeedStatusResponse,
@@ -187,6 +189,23 @@ export async function reportVisit(welcome: boolean, fetchFn: Fetch = fetch) {
     keepalive: true,
   });
   if (!response.ok) throw new Error("The visit was not recorded.");
+}
+
+// Tells the server what the demo's visitor did (AD #140 Demo Visit
+// Tracking), with the page it happened on. The label and word travel in
+// their cookies. keepalive lets the report finish if the visitor leaves the
+// page; a failure is dropped.
+export function reportDemoEvent(
+  event: DemoEventReport,
+  fetchFn: Fetch = fetch,
+  page = window.location.pathname + window.location.search,
+) {
+  sendRequest(fetchFn, demoEventPath, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...event, page }),
+    keepalive: true,
+  }).catch(() => undefined);
 }
 
 // The saved seed in a response, or undefined if it is not one.

@@ -5,6 +5,7 @@ import {
   formatVisitAlert,
   readIgnoredLabels,
   readVisitAlertSettings,
+  sendEmail,
   sendVisitAlert,
   type VisitAlert,
   type VisitAlertSettings,
@@ -159,5 +160,55 @@ describe("sendVisitAlert", () => {
 
     expect(failure).toBeInstanceOf(Error);
     expect((failure as Error).message).toBe("visit_alert_403");
+  });
+});
+
+describe("sendEmail", () => {
+  const email = { subject: "Hello", text: "Body" };
+  const refuse = (status: number, body: unknown, retryAfter?: string) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: retryAfter ? { "retry-after": retryAfter } : {},
+    });
+
+  it("tries once more after the wait Resend gives for its rate limit", async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        refuse(429, { name: "rate_limit_exceeded" }, "1"),
+      )
+      .mockResolvedValueOnce(new Response("{}", { status: 200 }));
+    const waitFn = vi.fn(async () => {});
+    await sendEmail(settings, email, fetchFn, 3000, waitFn);
+    expect(waitFn).toHaveBeenCalledWith(1000);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits no more than 2 seconds, and fails if the second try is refused", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () =>
+      refuse(429, { name: "rate_limit_exceeded" }, "30"),
+    );
+    const waitFn = vi.fn(async () => {});
+    await expect(
+      sendEmail(settings, email, fetchFn, 3000, waitFn),
+    ).rejects.toThrow("visit_alert_429");
+    expect(waitFn).toHaveBeenCalledWith(2000);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not try again when the daily or monthly quota is used up, or on other failures", async () => {
+    for (const response of [
+      refuse(429, { name: "daily_quota_exceeded" }, "1"),
+      refuse(429, { name: "monthly_quota_exceeded" }),
+      refuse(500, {}),
+    ]) {
+      const fetchFn = vi.fn<typeof fetch>(async () => response);
+      const waitFn = vi.fn(async () => {});
+      await expect(
+        sendEmail(settings, email, fetchFn, 3000, waitFn),
+      ).rejects.toThrow();
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+      expect(waitFn).not.toHaveBeenCalled();
+    }
   });
 });

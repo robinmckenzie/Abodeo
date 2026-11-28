@@ -8,6 +8,12 @@ import { isbot } from "isbot";
 
 import type { HistoryDatabase } from "./account-history.server";
 import {
+  recordDemoEvent,
+  type DemoEventDependencies,
+  type DemoEventStore,
+} from "./demo-event.server";
+import { clearDemoEntryCookie, readDemoEntry } from "./demo-sign-in.server";
+import {
   accountStoreTimeout,
   readErrorCode,
   respondWithError,
@@ -48,6 +54,9 @@ export type VisitStore = {
 export type VisitDependencies = {
   store: VisitStore;
   alerts: VisitAlertSettings | undefined;
+  // Where a demo entry is recorded (AD #140). Without it the entry cookie is
+  // ignored.
+  demoEvents?: DemoEventStore;
 };
 
 // A visit is worth an email when it is not a bot's and its label, if it has
@@ -158,18 +167,23 @@ async function readWelcome(request: Request): Promise<boolean> {
 
 export type SiteVisitDependencies = VisitDependencies & {
   sendAlert?: typeof sendVisitAlert;
+  sendDemoAlert?: DemoEventDependencies["sendAlert"];
   timeout?: number;
   reportFailure?: (code: string | undefined) => void;
 };
 
 // Handles POST of siteVisitPath. No sign-in is needed. A failed email loses
-// the email, not the visit.
+// the email, not the visit. The visit that follows /demo (AD #140) is also a
+// demo entry: it is recorded and emailed as one, instead of this visit's own
+// email, so that the entry is emailed once.
 export async function handleSiteVisitRequest(
   request: Request,
   {
     store,
     alerts,
+    demoEvents,
     sendAlert = sendVisitAlert,
+    sendDemoAlert,
     timeout = accountStoreTimeout,
     reportFailure = reportVisitFailure,
   }: SiteVisitDependencies,
@@ -188,9 +202,17 @@ export async function handleSiteVisitRequest(
     isBot: isbot(request.headers.get("User-Agent") ?? ""),
     ...readVisitPlace(request.headers),
   };
+  const entry = demoEvents ? readDemoEntry(request.headers) : undefined;
+  const headers = new Headers({ "Cache-Control": "no-store" });
+  if (entry) {
+    const isSecure = new URL(request.url).protocol === "https:";
+    headers.append("Set-Cookie", clearDemoEntryCookie(isSecure));
+  }
   try {
     const canEmail =
-      alerts !== undefined && isAlertCandidate(visit, alerts.ignoredLabels);
+      !entry &&
+      alerts !== undefined &&
+      isAlertCandidate(visit, alerts.ignoredLabels);
     const shouldEmail = await withTimeout(
       store.recordVisit(visit, canEmail, {
         cooldownMinutes: alerts?.cooldownMinutes ?? defaultCooldownMinutes,
@@ -203,12 +225,35 @@ export async function handleSiteVisitRequest(
         (error: unknown) => reportFailure(readErrorCode(error)),
       );
     }
-    return new Response(null, {
-      status: 204,
-      headers: { "Cache-Control": "no-store" },
-    });
+    if (entry && demoEvents) {
+      await recordDemoEvent(
+        {
+          label: visit.label,
+          word: visit.word,
+          kind: entry === "new" ? "entry_new" : "entry_returning",
+          stepNumber: null,
+          stepCount: null,
+          stepName: "",
+          page: "",
+          target: "",
+        },
+        request.headers,
+        {
+          store: demoEvents,
+          alerts,
+          sendAlert: sendDemoAlert,
+          timeout,
+          reportFailure,
+        },
+      );
+    }
+    return new Response(null, { status: 204, headers });
   } catch (error) {
     reportFailure(readErrorCode(error));
-    return respondWithError(503, "unavailable");
+    const failed = respondWithError(503, "unavailable");
+    for (const cookie of headers.getSetCookie()) {
+      failed.headers.append("Set-Cookie", cookie);
+    }
+    return failed;
   }
 }

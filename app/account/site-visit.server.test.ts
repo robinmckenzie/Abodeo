@@ -186,6 +186,71 @@ describe("createVisitStore", () => {
   });
 });
 
+describe("handleSiteVisitRequest after /demo (AD #140)", () => {
+  const entryCookies =
+    "abodeo_label=Acme; abodeo_visitor=qwertyui; abodeo_demo_entry=new";
+
+  it("records the visit unemailed, records and emails a demo entry instead, and clears the cookie", async () => {
+    // As the real store does when told not to email.
+    const store = createFakeStore(false);
+    const demoEvents = { record: vi.fn(async () => {}) };
+    const sendAlert = vi.fn(async () => {});
+    const sendDemoAlert = vi.fn(async () => {});
+    const response = await handleSiteVisitRequest(
+      postVisit({ Cookie: entryCookies }),
+      { store, alerts: settings, demoEvents, sendAlert, sendDemoAlert },
+    );
+
+    expect(response.status).toBe(204);
+    expect(store.recordVisit).toHaveBeenCalledWith(
+      expect.objectContaining({ label: "Acme", word: "qwertyui" }),
+      false,
+      expect.anything(),
+    );
+    expect(sendAlert).not.toHaveBeenCalled();
+    expect(demoEvents.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "entry_new",
+        label: "Acme",
+        word: "qwertyui",
+      }),
+    );
+    expect(sendDemoAlert).toHaveBeenCalledTimes(1);
+    expect(sendDemoAlert.mock.calls[0]).toMatchObject([
+      settings,
+      { subject: "Abodeo demo - Acme - opened the demo" },
+    ]);
+    expect(response.headers.get("Set-Cookie")).toMatch(
+      /^abodeo_demo_entry=; Max-Age=0; Path=\/api\/visit/,
+    );
+  });
+
+  it("records a returning visitor's entry", async () => {
+    const demoEvents = { record: vi.fn(async () => {}) };
+    await handleSiteVisitRequest(
+      postVisit({ Cookie: "abodeo_demo_entry=returning" }),
+      { store: createFakeStore(), alerts: undefined, demoEvents },
+    );
+    expect(demoEvents.record).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "entry_returning" }),
+    );
+  });
+
+  it("works as before without the cookie", async () => {
+    const store = createFakeStore(true);
+    const demoEvents = { record: vi.fn(async () => {}) };
+    const sendAlert = vi.fn(async () => {});
+    const response = await handleSiteVisitRequest(
+      postVisit({ Cookie: "abodeo_label=Acme" }),
+      { store, alerts: settings, demoEvents, sendAlert },
+    );
+    expect(store.recordVisit.mock.calls[0][1]).toBe(true);
+    expect(sendAlert).toHaveBeenCalledTimes(1);
+    expect(demoEvents.record).not.toHaveBeenCalled();
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+});
+
 describe("handleSiteVisitRequest", () => {
   it("records a visit with the label, the welcome flag and the place", async () => {
     const store = createFakeStore();

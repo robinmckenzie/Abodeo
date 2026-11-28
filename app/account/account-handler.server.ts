@@ -1,8 +1,8 @@
 // Answers every request under /api: sign-in through Better Auth, whether
-// sign-in is configured, the profile, activity for the visit history, the
-// signed-in account's projects, people and images, and the Calendar test. The
-// resource route in app/routes/api.ts sends requests here, in development and
-// on Vercel alike.
+// sign-in is configured, the profile, activity for the visit history, site
+// visits and what demo visitors do, the signed-in account's projects, people
+// and images, and the Calendar test. The resource route in app/routes/api.ts
+// sends requests here, in development and on Vercel alike.
 import { Pool } from "@neondatabase/serverless";
 
 import {
@@ -57,6 +57,7 @@ import {
   accountActivityPath,
   accountSeedCalendarPath,
   accountSeedPath,
+  demoEventPath,
   siteVisitPath,
   accountProfilePath,
   accountReturnPath,
@@ -91,6 +92,10 @@ import {
   type VisitDependencies,
 } from "./site-visit.server";
 import { respondWithDemoSignIn } from "./demo-sign-in.server";
+import {
+  createDemoEventStore,
+  handleDemoEventRequest,
+} from "./demo-event.server";
 import {
   readIgnoredLabels,
   readVisitAlertSettings,
@@ -184,6 +189,7 @@ export function openNeonAccountRuntime(config: AccountConfig): AccountRuntime {
     visits: {
       store: createVisitStore(pool),
       alerts: readVisitAlertSettings(process.env),
+      demoEvents: createDemoEventStore(pool),
     },
     projects,
     people: createPeopleStore(pool),
@@ -273,6 +279,7 @@ export function createAccountRequestHandler(
     const isProfile = pathname === accountProfilePath;
     const isActivity = pathname === accountActivityPath;
     const isSiteVisit = pathname === siteVisitPath;
+    const isDemoEvent = pathname === demoEventPath;
     const isSeed = pathname === accountSeedPath;
     const isSeedCalendar = pathname === accountSeedCalendarPath;
     const isCalendar = isCalendarPath(pathname);
@@ -286,6 +293,7 @@ export function createAccountRequestHandler(
       !isSeed &&
       !isSeedCalendar &&
       !isSiteVisit &&
+      !isDemoEvent &&
       !isCalendar &&
       !isAppointments &&
       !isProjects &&
@@ -387,6 +395,14 @@ export function createAccountRequestHandler(
       }
       if (isSiteVisit) {
         return await handleSiteVisitRequest(request, runtime.visits);
+      }
+      if (isDemoEvent) {
+        const { demoEvents, alerts } = runtime.visits;
+        if (!demoEvents) return fail();
+        return await handleDemoEventRequest(request, {
+          store: demoEvents,
+          alerts,
+        });
       }
       if (isActivity) {
         return await handleActivityRequest(request, {
