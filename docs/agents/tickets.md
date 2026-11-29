@@ -18,7 +18,7 @@
     - If the stage is blocked: If a stage cannot be done as the ticket describes, stop before writing any code and add a signed comment to the ticket giving the stage number, what blocks it and the decisions Robin needs.
     - After the last stage: The mandatory implementation review covers all stages together after the last commit.
     - Adding stages: Adding stages to an Agreed ticket is an edit of its body that needs Robin's approval and a signed comment.
-- Save a ticket's plan to `.review/<number>-plan.md`, kept out of Git through `.git/info/exclude`.
+- Save a ticket's plan to `.review/<number>-plan.md`. Files directly in `.review/` are committed, so that they sync between Robin's machines; `.gitignore` leaves out its subfolders, which are for throwaway copies.
 - If investigation or planning leads to an agreed change in requirements, update the ticket and record the decision in a comment before implementing it.
 - Agents act in GitHub under Robin's account, so these rules, and not GitHub, set what an agent may do there:
     - Without asking, in the project being worked on: create, read and comment on tickets, and edit a STUB or DRAFT.

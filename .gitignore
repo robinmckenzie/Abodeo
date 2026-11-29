@@ -16,3 +16,7 @@
 
 # Vercel's link to the project and its local build output.
 /.vercel/
+
+# Planning notes: files directly in .review/ are committed so they sync between
+# Robin's machines. Subfolders hold throwaway copies, such as review snapshots.
+/.review/*/
