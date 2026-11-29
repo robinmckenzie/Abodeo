@@ -1,8 +1,9 @@
 // Answers every request under /api: sign-in through Better Auth, whether
 // sign-in is configured, the profile, activity for the visit history, site
-// visits and what demo visitors do, the signed-in account's projects, people
-// and images, and the Calendar test. The resource route in app/routes/api.ts
-// sends requests here, in development and on Vercel alike.
+// visits and what demo visitors do, the demo activity for Robin (AD #141),
+// the signed-in account's projects, people and images, and the Calendar
+// test. The resource route in app/routes/api.ts sends requests here, in
+// development and on Vercel alike.
 import { Pool } from "@neondatabase/serverless";
 
 import {
@@ -57,6 +58,8 @@ import {
   accountActivityPath,
   accountSeedCalendarPath,
   accountSeedPath,
+  demoActivityAccessPath,
+  demoActivityPath,
   demoEventPath,
   siteVisitPath,
   accountProfilePath,
@@ -91,6 +94,14 @@ import {
   handleSiteVisitRequest,
   type VisitDependencies,
 } from "./site-visit.server";
+import {
+  createDemoActivityStore,
+  handleDemoActivityAccessRequest,
+  handleDemoActivityRequest,
+  readDemoActivityEmail,
+  type DemoActivityStore,
+  type ReadSessionEmail,
+} from "./demo-activity.server";
 import { respondWithDemoSignIn } from "./demo-sign-in.server";
 import {
   createDemoEventStore,
@@ -116,6 +127,7 @@ export type AccountRuntime = {
   handleAuthRequest(request: Request): Promise<Response>;
   handleDemoRequest(request: Request): Promise<Response>;
   readSessionUserId: ReadSessionUserId;
+  readSessionEmail: ReadSessionEmail;
   profiles: ProfileStore;
   history: HistoryStore;
   visits: VisitDependencies;
@@ -123,6 +135,10 @@ export type AccountRuntime = {
   people: PeopleStore;
   images: ImageStore;
   seed: DemoSeedStore;
+  // Every demo event, and the email of Robin's account that may read them
+  // (AD #141).
+  demoActivity: DemoActivityStore;
+  demoActivityEmail: string | undefined;
   // Robin's own labels, which show the seed control (AD #138).
   ignoredLabels: string[];
   calendar: CalendarDependencies;
@@ -184,6 +200,10 @@ export function openNeonAccountRuntime(config: AccountConfig): AccountRuntime {
       ),
     readSessionUserId: async (headers) =>
       (await auth.api.getSession({ headers }))?.user.id,
+    readSessionEmail: async (headers) =>
+      (await auth.api.getSession({ headers }))?.user.email,
+    demoActivity: createDemoActivityStore(pool),
+    demoActivityEmail: readDemoActivityEmail(process.env),
     profiles: createProfileStore(pool),
     history,
     visits: {
@@ -280,6 +300,8 @@ export function createAccountRequestHandler(
     const isActivity = pathname === accountActivityPath;
     const isSiteVisit = pathname === siteVisitPath;
     const isDemoEvent = pathname === demoEventPath;
+    const isDemoActivity = pathname === demoActivityPath;
+    const isDemoActivityAccess = pathname === demoActivityAccessPath;
     const isSeed = pathname === accountSeedPath;
     const isSeedCalendar = pathname === accountSeedCalendarPath;
     const isCalendar = isCalendarPath(pathname);
@@ -294,6 +316,8 @@ export function createAccountRequestHandler(
       !isSeedCalendar &&
       !isSiteVisit &&
       !isDemoEvent &&
+      !isDemoActivity &&
+      !isDemoActivityAccess &&
       !isCalendar &&
       !isAppointments &&
       !isProjects &&
@@ -403,6 +427,16 @@ export function createAccountRequestHandler(
           store: demoEvents,
           alerts,
         });
+      }
+      if (isDemoActivity || isDemoActivityAccess) {
+        const dependencies = {
+          readSessionEmail: runtime.readSessionEmail,
+          allowedEmail: runtime.demoActivityEmail,
+          store: runtime.demoActivity,
+        };
+        return await (isDemoActivity
+          ? handleDemoActivityRequest(request, dependencies)
+          : handleDemoActivityAccessRequest(request, dependencies));
       }
       if (isActivity) {
         return await handleActivityRequest(request, {

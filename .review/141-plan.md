@@ -140,3 +140,11 @@ paths are routed like the others. `isDemoEventPath`-style checks so that
 - Plan review skipped: the change is a read-only page over an existing table, with the access
   rule decided by Robin.
 - The mandatory implementation review runs after the commit.
+
+## Changes from the plan during implementation
+
+- `vite.config.ts`: `DEMO_ACTIVITY_EMAIL` added to the settings the development server passes on
+  from `.env.local`, without which the local setting is never read. Not in the plan.
+- The events table has fixed column widths (time and page), so that the columns line up from
+  one visit to the next, found in the browser check.
+- GLOSSARY: **Demo visit** added.

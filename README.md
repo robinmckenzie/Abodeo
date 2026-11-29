@@ -50,7 +50,8 @@ tuning panels, stay in the browser either way.
   (`app/account/*.server.ts`). Every address under `/api` goes to the resource route
   `app/routes/api.ts`, which serves Better Auth's Google endpoints, `/api/account/status`
   (whether sign-in is configured), `/api/account/profile` (the preferred name), `/api/account/activity` (see
-  [Sign-in history](#sign-in-history)), `/api/projects` (see
+  [Sign-in history](#sign-in-history)), `/api/demo/activity` (see
+  [Demo activity page](#demo-activity-page-ad-141)), `/api/projects` (see
   [Projects while signed in](#projects-while-signed-in)) and the Calendar
   endpoints `/api/calendar/test-appointment`, `/api/calendar/callback`,
   `/api/calendar/connection` and `/api/calendar/appointments` (see
@@ -451,6 +452,29 @@ from demo_event
 order by occurred_at desc
 limit 200;
 ```
+
+### Demo activity page (AD #141)
+
+`/demo-activity` shows Robin what each demo visitor did, from [`demo_event`](#demo-visit-tracking-ad-140).
+It is read-only. Only the account whose email is `DEMO_ACTIVITY_EMAIL` can see it, and only that
+account has "Demo activity" in the menu. Anyone else, signed in or not, including the demo
+account, is told that only Robin can see it, and `/api/demo/activity` gives them 401 or 403 with
+no events. Without the setting nobody can see it.
+
+- **Visitors**: one per random word, the most recently active first, headed by the word and the
+  labels it used in order, such as `qwertyui - Moodys, then Bob`. Events with no word are one
+  visitor, "No word".
+- **Visits**: oldest first. A visit starts at an entry through `/demo`, or at the first event
+  after 30 minutes without any (provisional, in `app/account/demo-activity.ts`), so a visitor who
+  comes back later without `/demo` has a visit of their own.
+- Each visit gives its start, length, how it began (new visitor, returning, or no entry), its
+  labels and its number of clicks; for each run of the tour, the furthest step and how it ended
+  (finished, skipped at a step, or no ending); then every event, with its time and page.
+- Times are in the browser's own time zone, with seconds. Everything is shown, Robin's own labels
+  and `Test` included, read in one query each time the page opens.
+- Set `DEMO_ACTIVITY_EMAIL` to Robin's Google address, the one Robin signs in with, in Vercel
+  (Production) and in `.env.local`. Case does not matter. It is not a secret, but the repository
+  is public, so it is kept only there.
 
 ### Calendar test
 
