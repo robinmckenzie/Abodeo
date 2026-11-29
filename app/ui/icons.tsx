@@ -126,6 +126,24 @@ export function RestartIcon() {
   );
 }
 
+// The theme toggle's icons, each showing the mode it switches to.
+export function MoonIcon() {
+  return (
+    <ScreenIcon name="moon">
+      <path d="M13.8 11.6A4.2 4.2 0 1 1 8.4 6.2a3.4 3.4 0 0 0 5.4 5.4z" />
+    </ScreenIcon>
+  );
+}
+
+export function SunIcon() {
+  return (
+    <ScreenIcon name="sun">
+      <path d="M12 10a2 2 0 1 1-4 0a2 2 0 1 1 4 0z" />
+      <path d="M10 5.2v1.2M10 13.6v1.2M5.2 10h1.2M13.6 10h1.2M6.6 6.6l.85.85M12.55 12.55l.85.85M6.6 13.4l.85-.85M12.55 7.45l.85-.85" />
+    </ScreenIcon>
+  );
+}
+
 // A bin with its lid ajar, to tell it from the bin of a delete button. One
 // short line inside for each project in it, up to three, filling from the
 // bottom. The three places are 1.9 units apart, the top one level with the top

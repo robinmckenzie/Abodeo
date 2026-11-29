@@ -57,7 +57,7 @@ const dragType = "application/x-abodeo-task";
 
 const liftedLook: Keyframe = {
   zIndex: 1,
-  background: "#fff",
+  background: "var(--card)",
   boxShadow: "0 4px 18px rgb(26 26 26 / 0.08)",
 };
 

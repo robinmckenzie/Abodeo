@@ -7,11 +7,14 @@ import { Link, useNavigate } from "react-router";
 import { demoAccountEmail } from "./account/account-api";
 import { AccountControl } from "./account/account-control";
 import type { Account } from "./account/use-account";
+import { useTheme } from "./theme";
 import {
   BinScreenIcon,
+  MoonIcon,
   PeopleIcon,
   ProjectsIcon,
   RestartIcon,
+  SunIcon,
 } from "./ui/icons";
 
 const screens = [
@@ -64,6 +67,7 @@ export function AppMenu({
 }) {
   const getClickHandler = useScreenLinkClick(onBeforeLeave);
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   // Restart tour deletes the tour's project and runs the tour again
   // (AD #160 Tour Creates A Project), only in the demo account.
   const isDemoAccount =
@@ -114,6 +118,17 @@ export function AppMenu({
               </button>
             </li>
           )}
+          {/* Names the mode it switches to. */}
+          <li>
+            <button
+              type="button"
+              className="app-menu-button"
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+              {theme === "dark" ? "Light mode" : "Dark mode"}
+            </button>
+          </li>
         </ul>
       </nav>
     </>

@@ -13,12 +13,13 @@ import { useUsageLabel } from "./account/use-usage-label";
 import { fadeTuningScript } from "./fade-tuning-panel";
 import { hasProjectsScript } from "./projects/project-storage";
 import { sizeTuningScript } from "./size-sliders";
+import { themeScript } from "./theme";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    // hasProjectsScript marks this element before the app loads, which React
-    // would otherwise report as a hydration mismatch.
+    // hasProjectsScript and themeScript mark this element before the app
+    // loads, which React would otherwise report as a hydration mismatch.
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
@@ -32,6 +33,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Hides the Get Started button from the first frame when projects
             are saved. */}
         <script dangerouslySetInnerHTML={{ __html: hasProjectsScript }} />
+        {/* Light or dark mode, set before the page first appears. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
         {children}
