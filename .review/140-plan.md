@@ -165,9 +165,9 @@ the cookie, it records the site visit with `emailed` false (so no AD #94 email),
 
 ## Decisions for Robin
 
-Robin decided on 28 November 2026: 1 A, 2 A, 3 B. So the entry goes through the site visit,
-every step shown is emailed, and emails are checked on the Vercel preview during pull request
-testing, not locally. The local check covers the `demo_event` rows only.
+Robin decided on 28 November 2026: 1 A, 2 A, 3 B, then 4 A, which replaces 3 B. So the entry
+goes through the site visit, every step shown is emailed, and emails are checked locally.
+Robin chose 5 A on 29 November 2026 (see Review).
 
 1. Where the entry is recorded and emailed. A (recommended): through the site visit the landing
    page already reports, flagged by a cookie from `/demo`; no delay, and it replaces the AD #94
@@ -212,16 +212,31 @@ Medium finding, no High or Low:
 
 1. Medium: concurrent reports can be stored out of order, as `occurred_at` is the insert time
    and each report is its own request (`account-client.ts` `reportDemoEvent`, `dashboard.tsx`
-   start report). For example, `tour_start` stored after step 1. Open: decision 5.
+   start report). For example, `tour_start` stored after step 1. Fixed by decision 5 A.
 
 Codex found nothing else in cookie handling, visit-email suppression, Resend retry and quota,
 tour endings, click naming, secrets or the SQL. Lint and typecheck passed under Codex; its
 sandbox could not run the tests.
 
-5. How to keep the record in order. Open, for Robin. A (recommended): a queue in the browser,
-   each report waiting for the one before to finish; no SQL change and the emails arrive in
+5. How to keep the record in order. Robin chose A on 29 November 2026. A (recommended): a
+   queue in the browser, each report waiting for the one before to finish; no SQL change and the emails arrive in
    order too, but reports lag a second or two during fast clicking (the server answers after
    the email) and the last few can be lost if the tab is closed. B: send the browser's time,
    saved in a new column and sorted by it; correct order without delay, but a new SQL version
    to run locally and in production, and emails can still arrive slightly out of order. C:
    leave it as a known limitation in the PR.
+
+Fix (29 November 2026): `reportDemoEvent` chains each report onto the one before it, so only one
+is in flight and the next is sent once it is answered or fails. The page is read when the report
+is made, not when it is sent. Tests: `account-client.test.ts` (order, going on after a failure,
+what is posted); the two report tests in `dashboard.test.tsx` now wait for the queued reports.
+Checked: build, typecheck, lint and tests (1,269) pass; the full suite needed `--maxWorkers=2`
+on the development laptop, where three tour project-step tests time out under the default
+workers with or without this change. Browser check as before at `/demo?label=Test`: 37 rows,
+each in the order it happened (entry, Get Started, `tour_start`, then each click before the
+step it led to, `tour_finished`, Restart tour, `tour_restart`, steps 1-3, Skip tour,
+`tour_skipped` at 3 of 12). The only full page load was the `/demo` redirect, before any report;
+Get Started and Restart tour change page inside the browser, so the queue carries over.
+
+No second Codex round: the fix is small and local, in one function, and does not change the
+design.
