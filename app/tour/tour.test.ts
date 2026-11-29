@@ -103,6 +103,60 @@ describe("startTour", () => {
     expect(document.querySelector(".driver-popover")).toBeNull();
   });
 
+  describe("reports (AD #140 Demo Visit Tracking)", () => {
+    const report = vi.fn();
+    afterEach(() => report.mockReset());
+
+    const step = (stepNumber: number, stepName: string) => ({
+      kind: "step",
+      stepNumber,
+      stepCount: 3,
+      stepName,
+    });
+
+    it("reports each step shown, on Next and on Back, and finishing on Done", async () => {
+      tour = startTour(onEnd, steps, undefined, report);
+      await pressAndSee("Next", "Area B");
+      await pressAndSee("Back", "Area A");
+      await pressAndSee("Next", "Area B");
+      await pressAndSee("Next", "Closing");
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      expect(report.mock.calls.map(([event]) => event)).toEqual([
+        step(1, "A"),
+        step(2, "B"),
+        step(1, "A"),
+        step(2, "B"),
+        step(3, "C"),
+        { kind: "tour_finished" },
+      ]);
+    });
+
+    it("reports a skip at the step shown, on Skip tour", async () => {
+      tour = startTour(onEnd, steps, undefined, report);
+      await pressAndSee("Next", "Area B");
+      fireEvent.click(screen.getByRole("button", { name: "Skip tour" }));
+      expect(report).toHaveBeenLastCalledWith({
+        ...step(2, "B"),
+        kind: "tour_skipped",
+      });
+    });
+
+    it("reports Esc as a skip", () => {
+      tour = startTour(onEnd, steps, undefined, report);
+      fireEvent.keyUp(window, { key: "Escape" });
+      expect(report).toHaveBeenLastCalledWith({
+        ...step(1, "A"),
+        kind: "tour_skipped",
+      });
+    });
+
+    it("reports nothing when the tour is taken away without the visitor", () => {
+      tour = startTour(onEnd, steps, undefined, report);
+      tour.destroy();
+      expect(report).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("lets an action change its shown bubble's wording, until the tour moves on", async () => {
     let finishAction: () => void = () => {};
     const describing: TourStep[] = [

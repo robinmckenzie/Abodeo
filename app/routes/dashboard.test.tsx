@@ -840,6 +840,43 @@ describe("Dashboard", () => {
     expect(screen.queryByText("Your projects")).toBeNull();
   });
 
+  // What the page reported to the demo's record (AD #140), in order.
+  const demoReports = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([path]) => path === "/api/demo/event")
+      .map(([, init]) => JSON.parse(String(init?.body)) as { kind: string });
+
+  it("reports one tour start, then the first step, and a skip at it", async () => {
+    await renderDashboard({ startTour: true });
+    expect(await screen.findByText("Your projects")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Skip tour" }));
+    // Each report is sent once the one before it is answered.
+    await waitFor(() =>
+      expect(demoReports().map((report) => report.kind)).toEqual([
+        "tour_start",
+        "step",
+        "tour_skipped",
+      ]),
+    );
+    expect(demoReports()[2]).toMatchObject({
+      stepNumber: 1,
+      stepCount: 12,
+      stepName: "Projects",
+    });
+  });
+
+  it("reports one tour restart for Restart tour, though the request is gone before the tour runs", async () => {
+    await renderDashboard({ restartTour: true });
+    expect(await screen.findByText("Your projects")).toBeTruthy();
+    await waitFor(() =>
+      expect(demoReports().map((report) => report.kind)).toEqual([
+        "tour_restart",
+        "step",
+      ]),
+    );
+  });
+
   describe("the tour's project step", () => {
     const pace = { ...tourPace };
     beforeEach(() => {

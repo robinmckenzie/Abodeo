@@ -7,6 +7,8 @@ import { driver, type DriveStep, type Driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import { useEffect, useRef } from "react";
 
+import type { DemoEventReport } from "../account/account-api";
+
 import { TourEnded } from "./tour-page";
 import { closeProjectWindow, reopenTourProject } from "./tour-project";
 import { tourSteps, type TourStep } from "./tour-steps";
@@ -34,10 +36,15 @@ const keyCap = (direction: "left" | "right") =>
 // except that the right arrow key hurries it: typing and pauses end at once.
 // Once a step's action has finished, its clickable control, if any, can be
 // pressed instead of Next.
+//
+// report hears each step reached, by Next, Back or its control, and how the
+// tour ended: Done on the last step finishes it, "Skip tour" and Esc skip it
+// at the step shown (AD #140 Demo Visit Tracking).
 export function startTour(
   onEnd: () => void,
   steps: readonly TourStep[] = tourSteps,
   removeProject: () => Promise<void> = async () => {},
+  report: (event: DemoEventReport) => void = () => {},
 ): Driver {
   const running = new AbortController();
   const ranActions = new Set<string>();
@@ -79,12 +86,25 @@ export function startTour(
     }
   };
 
+  const describeStep = (at: number) => ({
+    stepNumber: at + 1,
+    stepCount: steps.length,
+    stepName: steps[at].name,
+  });
+
   // driver.js's own onDestroyed is not called if the tour ends before its
   // first highlight has finished moving into place, so the tour ends here.
-  const end = () => {
+  const end = (how: "finished" | "skipped") => {
+    const at = tour.getActiveIndex() ?? 0;
     tour.destroy();
+    report(
+      how === "finished"
+        ? { kind: "tour_finished" }
+        : { kind: "tour_skipped", ...describeStep(at) },
+    );
     onEnd();
   };
+  const skip = () => end("skipped");
 
   const showButtons = () => {
     for (const button of buttons) {
@@ -141,6 +161,7 @@ export function startTour(
 
   const move = async (to: number, visitorActed = false) => {
     const step = steps[to];
+    report({ kind: "step", ...describeStep(to) });
     withdrawClickable();
     hurry = new AbortController();
     setActing(true);
@@ -236,13 +257,13 @@ export function startTour(
     showProgress: true,
     popoverClass: "tour-popover",
     onPopoverRender: (popover) => {
-      const skip = document.createElement("button");
-      skip.type = "button";
-      skip.className = "driver-popover-footer-btn tour-skip";
-      skip.textContent = "Skip tour";
-      skip.addEventListener("click", end);
-      popover.footer.prepend(skip);
-      buttons = [popover.previousButton, popover.nextButton, skip];
+      const skipButton = document.createElement("button");
+      skipButton.type = "button";
+      skipButton.className = "driver-popover-footer-btn tour-skip";
+      skipButton.textContent = "Skip tour";
+      skipButton.addEventListener("click", skip);
+      popover.footer.prepend(skipButton);
+      buttons = [popover.previousButton, popover.nextButton, skipButton];
       const again = shownAgain === undefined ? undefined : steps[shownAgain];
       if (again?.againDescription && tour.getActiveIndex() === shownAgain) {
         popover.description.innerHTML = again.againDescription;
@@ -257,7 +278,7 @@ export function startTour(
     onNextClick: () => {
       const index = tour.getActiveIndex();
       if (index === undefined) return;
-      if (index === steps.length - 1) end();
+      if (index === steps.length - 1) end("finished");
       else void move(index + 1);
     },
     // Back, and the left arrow key.
@@ -266,7 +287,7 @@ export function startTour(
       if (index) void move(index - 1);
     },
     // Esc.
-    onDestroyStarted: end,
+    onDestroyStarted: skip,
   });
   // However the tour ends, an action under way stops at its next step.
   const destroy = tour.destroy;
@@ -278,22 +299,27 @@ export function startTour(
     destroy();
   };
   tour.drive();
+  report({ kind: "step", ...describeStep(0) });
   return tour;
 }
 
 // Runs the tour while isRunning is true, and calls onEnd when the visitor
 // ends it. Leaving the screen ends it without calling onEnd. removeProject
-// deletes the tour's project, for Back to the start.
+// deletes the tour's project, for Back to the start. report hears the steps
+// and the ending, as startTour's does.
 export function useTour(
   isRunning: boolean,
   onEnd: () => void,
   removeProject: () => Promise<void>,
+  report: (event: DemoEventReport) => void = () => {},
 ) {
   const onEndRef = useRef(onEnd);
   const removeProjectRef = useRef(removeProject);
+  const reportRef = useRef(report);
   useEffect(() => {
     onEndRef.current = onEnd;
     removeProjectRef.current = removeProject;
+    reportRef.current = report;
   });
   useEffect(() => {
     if (!isRunning) return;
@@ -301,6 +327,7 @@ export function useTour(
       () => onEndRef.current(),
       tourSteps,
       () => removeProjectRef.current(),
+      (event) => reportRef.current(event),
     );
     return () => tour.destroy();
   }, [isRunning]);

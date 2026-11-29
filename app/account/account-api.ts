@@ -31,6 +31,36 @@ export const demoAccountEmail = "abodeodemo@gmail.com";
 // Where the page reports a visit, signed in or not (AD #94).
 export const siteVisitPath = "/api/visit";
 
+// Where the demo reports what its visitor did (AD #140 Demo Visit Tracking).
+export const demoEventPath = "/api/demo/event";
+
+// What the demo reports. The entry kinds come from the site visit, not the
+// browser.
+export const demoEventKinds = [
+  "entry_new",
+  "entry_returning",
+  "tour_start",
+  "tour_restart",
+  "step",
+  "tour_finished",
+  "tour_skipped",
+  "click",
+] as const;
+
+export type DemoEventKind = (typeof demoEventKinds)[number];
+
+// One report from the browser. The label and the visitor's word travel in
+// their cookies. A step and a skip carry the step, numbered from 1, the
+// tour's length and the step's name; a click carries what was clicked.
+export type DemoEventReport = {
+  kind: Exclude<DemoEventKind, "entry_new" | "entry_returning">;
+  stepNumber?: number;
+  stepCount?: number;
+  stepName?: string;
+  page?: string;
+  target?: string;
+};
+
 // Where sign-in and sign-out return to, so that neither the welcome screen
 // nor the returning-visitor logo sequence plays first.
 export const accountReturnPath = "/dashboard";

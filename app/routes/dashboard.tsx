@@ -101,6 +101,7 @@ import {
   type ProjectsView,
 } from "../projects/use-projects";
 import { useBarThumbnails } from "../projects/use-bar-thumbnails";
+import { reportDemoEvent } from "../account/account-client";
 import { useTour } from "../tour/tour";
 import { tourProject } from "../tour/tour-project";
 
@@ -745,10 +746,14 @@ export default function Dashboard() {
   const [tour, setTour] = useState<
     "none" | "restarting" | "waiting" | "running"
   >("none");
+  // Whether this run was a restart, kept for its report (AD #140 Demo Visit
+  // Tracking), as the request is gone from the address by the time it runs.
+  const [isTourRestart, setIsTourRestart] = useState(false);
   if ((isAddProjectDue || isTourDue) && handledRequest !== location.key) {
     setHandledRequest(location.key);
     if (isTourDue) {
       setTour(isRestartDue ? "restarting" : "waiting");
+      setIsTourRestart(isRestartDue);
     } else {
       setOpen({
         key: createOpeningKey(),
@@ -1070,10 +1075,23 @@ export default function Dashboard() {
       isCurrent = false;
     };
   }, [tour, isShowingList]);
+  // Reported before the tour's first step, which useTour's own effect
+  // reports.
+  const isTourRestartRef = useRef(isTourRestart);
+  useEffect(() => {
+    isTourRestartRef.current = isTourRestart;
+  });
+  useEffect(() => {
+    if (tour !== "running") return;
+    reportDemoEvent({
+      kind: isTourRestartRef.current ? "tour_restart" : "tour_start",
+    });
+  }, [tour]);
   useTour(
     tour === "running",
     () => setTour("none"),
     () => removeTourProjectsRef.current(),
+    reportDemoEvent,
   );
 
   const moveProjects = async (key: string, projects: Project[]) => {

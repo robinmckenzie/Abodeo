@@ -5,7 +5,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
+import { demoAccountEmail } from "../account/account-api";
 import { useAccount } from "../account/use-account";
+import { useDemoClicks } from "../account/use-demo-clicks";
 import { loadAccountBin } from "../projects/account-projects";
 import { AppMenu, useScreenLinkClick, type MenuScreen } from "../app-menu";
 import logo from "../images/abodeo-home-logo.jpeg";
@@ -27,6 +29,11 @@ export default function AppLayout() {
     onLeaving: (action) => leaveRef.current.onLeaving?.(action),
     onLeaveFailed: () => leaveRef.current.onLeaveFailed?.(),
   });
+  // Every click on the demo is recorded (AD #140 Demo Visit Tracking).
+  useDemoClicks(
+    account.view.kind === "signed-in" &&
+      account.view.email === demoAccountEmail,
+  );
   const getClickHandler = useScreenLinkClick(
     async () => (await leaveRef.current.onBeforeLeave?.()) ?? true,
   );

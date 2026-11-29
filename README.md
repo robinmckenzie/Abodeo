@@ -412,6 +412,46 @@ has the IP address or the user agent.
     | `VISIT_ALERT_COOLDOWN_MINUTES` | Optional, whole minutes before a label can send another email. Defaults to 0, no cooldown |
     | `VISIT_ALERT_HOURLY_LIMIT` | Optional, most emails sent in any hour, whatever the labels. Defaults to 20 |
 
+### Demo visit tracking (AD #140)
+
+What each demo visitor does is kept in `demo_event`, one row per event, so that Robin can follow
+up and see how far a visitor got. Each row has the server's time, the [usage label](#usage-labels),
+the visitor's random word (`visitor_word`), the kind of event and the page (path and query).
+
+- **Entry** (`entry_new`, `entry_returning`): `/demo` sets a 10-minute cookie,
+  `abodeo_demo_entry`, sent only to `/api/visit`. The site visit the landing page then reports
+  records the entry and sends its email instead of the visit's own, so the entry is emailed once
+  and `/demo` waits for nothing. A second `/demo` opened in the same tab is not recorded, as the
+  site visit is reported once per tab.
+- **Tour** (`tour_start`, `tour_restart`, `step`, `tour_finished`, `tour_skipped`): every step
+  shown, including steps reached again with Back, with its number, the tour's length and its
+  name. Done on the last step finishes the tour. "Skip tour" and Esc skip it, at the step shown.
+  A visitor who closes the tab mid-tour has no ending: the last step shows how far they got.
+- **Click** (`click`): every click the visitor makes, signed in as the demo account or on the
+  demo's welcome screen, named by what was clicked, such as `button "Next"`,
+  `link "Get Started"` or `field "Title"`. Never what a field holds. The tour's own simulated
+  clicks are left out.
+- Every event but a click emails Robin through Resend, as [Visits before
+  sign-in](#visits-before-sign-in) describes, with no cooldown and no hourly limit. The subject
+  names the label and the event, such as "Abodeo demo - Acme - step 3 of 12 (Due date)". Labels
+  in `VISIT_ALERT_IGNORE_LABELS` are recorded but send no email. Any other label, such as `Test`,
+  sends the real emails. A full tour sends about 15 emails, more with Back. Several in a second can
+  meet Resend's rate limit, so a refused email is tried once more after the wait Resend gives. One
+  refused because the daily or monthly quota is used up is lost. A failed email loses the email,
+  not the record.
+- Run `db/demo-events.sql` v1.140.0 in Neon for each account store before deploying. Without the
+  table nothing is recorded and no demo email is sent, though the app works.
+
+```sql
+-- Version: v1.140.0
+--
+-- The latest demo events, newest first.
+select occurred_at, label, visitor_word, kind, step_number, step_count, step_name, page, target
+from demo_event
+order by occurred_at desc
+limit 200;
+```
+
 ### Calendar test
 
 The account panel's "Create test appointment" proves that Abodeo can add appointments to Google

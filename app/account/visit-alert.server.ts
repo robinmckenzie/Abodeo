@@ -1,6 +1,7 @@
-// The email to Robin about a visit (AD #94 Log Visits Before Sign-In), sent
-// through Resend with a plain fetch. The settings come from the environment
-// and are never logged: with no key or address, no email is sent.
+// The email to Robin about a visit (AD #94 Log Visits Before Sign-In), and
+// the sending that the demo's emails (AD #140) share, through Resend with a
+// plain fetch. The settings come from the environment and are never logged:
+// with no key or address, no email is sent.
 type Environment = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 
@@ -92,26 +93,77 @@ export function formatVisitAlert(alert: VisitAlert) {
   };
 }
 
-export async function sendVisitAlert(
+export type Email = { subject: string; text: string };
+
+// The longest wait for Resend's rate limit before trying once more.
+const maxRetryWait = 2000;
+
+// Resend answers 429 both for its rate limit, which passes in a second or
+// so, and for a daily or monthly quota used up, which does not.
+async function isQuotaUsedUp(response: Response) {
+  try {
+    const body: unknown = await response.json();
+    const name =
+      typeof body === "object" && body !== null
+        ? (body as { name?: unknown }).name
+        : undefined;
+    return name === "daily_quota_exceeded" || name === "monthly_quota_exceeded";
+  } catch {
+    return false;
+  }
+}
+
+// How long Resend asks for before trying again, in milliseconds, at most
+// maxRetryWait.
+function readRetryWait(response: Response) {
+  const seconds = Number(response.headers.get("retry-after"));
+  return Number.isFinite(seconds) && seconds > 0
+    ? Math.min(seconds * 1000, maxRetryWait)
+    : 1000;
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Sends one email to Robin through Resend. Several in quick succession, as
+// when a demo visitor presses Next quickly, can meet Resend's rate limit, so
+// a 429 for that is tried once more after the wait Resend gives.
+export async function sendEmail(
+  settings: VisitAlertSettings,
+  { subject, text }: Email,
+  fetchFn: Fetch = fetch,
+  timeout = visitAlertTimeout,
+  waitFn: (ms: number) => Promise<unknown> = wait,
+) {
+  const post = () =>
+    fetchFn("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${settings.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: settings.from,
+        to: [settings.to],
+        subject,
+        text,
+      }),
+      signal: AbortSignal.timeout(timeout),
+    });
+  let response = await post();
+  if (response.status === 429 && !(await isQuotaUsedUp(response))) {
+    await waitFn(readRetryWait(response));
+    response = await post();
+  }
+  if (!response.ok) throw new Error(`visit_alert_${response.status}`);
+}
+
+export function sendVisitAlert(
   settings: VisitAlertSettings,
   alert: VisitAlert,
   fetchFn: Fetch = fetch,
   timeout = visitAlertTimeout,
 ) {
-  const { subject, text } = formatVisitAlert(alert);
-  const response = await fetchFn("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${settings.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: settings.from,
-      to: [settings.to],
-      subject,
-      text,
-    }),
-    signal: AbortSignal.timeout(timeout),
-  });
-  if (!response.ok) throw new Error(`visit_alert_${response.status}`);
+  return sendEmail(settings, formatVisitAlert(alert), fetchFn, timeout);
 }

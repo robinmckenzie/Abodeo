@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import type { Route } from "./+types/home";
 import { isDemoArrival } from "../account/account-api";
 import { requestSeedCalendarOnArrival } from "../account/demo-arrival";
+import { useDemoClicks } from "../account/use-demo-clicks";
 import { FadeTuningPanel } from "../fade-tuning-panel";
 import { KeyboardShortcuts } from "../keyboard-shortcuts";
 import {
@@ -60,6 +61,10 @@ export default function Home() {
       clearTimeout(timer);
     };
   }, [location.search, navigate]);
+
+  // The demo's welcome screen is outside the layout, so its clicks, such as
+  // Get Started, are recorded here (AD #140 Demo Visit Tracking).
+  useDemoClicks(isDemoArrival(location.search));
 
   // A new demo visitor's calendar is put back while they are here.
   useEffect(() => {

@@ -8,6 +8,7 @@ import {
   accountSeedCalendarPath,
   demoAccountEmail,
   demoArrivalPath,
+  siteVisitPath,
 } from "./account-api";
 import type { AccountAuth, SignInCapture } from "./account-auth.server";
 import { formatLabelCookie, readLabelRequest } from "./usage-label";
@@ -80,6 +81,39 @@ export function isCalendarDue(headers: Headers) {
     .some((part) => part.trim() === `${calendarDueCookieName}=1`);
 }
 
+// Says that the visit the landing page reports next is a demo entry (AD #140
+// Demo Visit Tracking), new or returning, so that the site visit records and
+// emails it instead of its own email, and /demo itself waits for nothing.
+// Sent only to the site visit, which clears it.
+const demoEntryCookieName = "abodeo_demo_entry";
+const demoEntryLifetimeSeconds = 10 * 60;
+
+export type DemoEntry = "new" | "returning";
+
+function formatDemoEntryCookie(
+  value: DemoEntry | "",
+  maxAge: number,
+  isSecure: boolean,
+) {
+  return `${demoEntryCookieName}=${value}; Max-Age=${maxAge}; Path=${siteVisitPath}; HttpOnly; SameSite=Lax${
+    isSecure ? "; Secure" : ""
+  }`;
+}
+
+export function clearDemoEntryCookie(isSecure: boolean) {
+  return formatDemoEntryCookie("", 0, isSecure);
+}
+
+// The entry in the request's cookie, or undefined if there is none.
+export function readDemoEntry(headers: Headers): DemoEntry | undefined {
+  for (const part of (headers.get("Cookie") ?? "").split(";")) {
+    const [name, value] = part.trim().split("=");
+    if (name !== demoEntryCookieName) continue;
+    if (value === "new" || value === "returning") return value;
+  }
+  return undefined;
+}
+
 // Signs in as the demo account. Only the label in the address is read; the
 // rest of the query is ignored. The label and word are kept in cookies for
 // later requests and in the capture for the sign-in's own record. A new
@@ -115,6 +149,14 @@ export async function respondWithDemoSignIn(
       formatCalendarDueCookie(calendarDueLifetimeSeconds, isSecure),
     );
   }
+  headers.append(
+    "Set-Cookie",
+    formatDemoEntryCookie(
+      visit.isNewVisitor ? "new" : "returning",
+      demoEntryLifetimeSeconds,
+      isSecure,
+    ),
+  );
   headers.append("Set-Cookie", formatLabelCookie(visit.label, isSecure));
   headers.append("Set-Cookie", formatVisitorWordCookie(visit.word, isSecure));
   return new Response(null, { status: 302, headers });
