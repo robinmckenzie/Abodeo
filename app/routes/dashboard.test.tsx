@@ -851,11 +851,14 @@ describe("Dashboard", () => {
     await renderDashboard({ startTour: true });
     expect(await screen.findByText("Your projects")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Skip tour" }));
-    expect(demoReports().map((report) => report.kind)).toEqual([
-      "tour_start",
-      "step",
-      "tour_skipped",
-    ]);
+    // Each report is sent once the one before it is answered.
+    await waitFor(() =>
+      expect(demoReports().map((report) => report.kind)).toEqual([
+        "tour_start",
+        "step",
+        "tour_skipped",
+      ]),
+    );
     expect(demoReports()[2]).toMatchObject({
       stepNumber: 1,
       stepCount: 12,
@@ -866,10 +869,12 @@ describe("Dashboard", () => {
   it("reports one tour restart for Restart tour, though the request is gone before the tour runs", async () => {
     await renderDashboard({ restartTour: true });
     expect(await screen.findByText("Your projects")).toBeTruthy();
-    expect(demoReports().map((report) => report.kind)).toEqual([
-      "tour_restart",
-      "step",
-    ]);
+    await waitFor(() =>
+      expect(demoReports().map((report) => report.kind)).toEqual([
+        "tour_restart",
+        "step",
+      ]),
+    );
   });
 
   describe("the tour's project step", () => {

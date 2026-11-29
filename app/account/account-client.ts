@@ -191,21 +191,31 @@ export async function reportVisit(welcome: boolean, fetchFn: Fetch = fetch) {
   if (!response.ok) throw new Error("The visit was not recorded.");
 }
 
+// The last demo report sent or waiting to be sent. Each report waits for it.
+let lastDemoReport: Promise<unknown> = Promise.resolve();
+
 // Tells the server what the demo's visitor did (AD #140 Demo Visit
 // Tracking), with the page it happened on. The label and word travel in
-// their cookies. keepalive lets the report finish if the visitor leaves the
-// page; a failure is dropped.
+// their cookies. The server saves each report at the time it arrives, so
+// reports are sent one at a time, each after the one before it is answered,
+// to keep the record and the emails in the order things happened. keepalive
+// lets a report already sent finish if the visitor leaves the page; a
+// failure is dropped. Gives a promise that settles once this report is done.
 export function reportDemoEvent(
   event: DemoEventReport,
   fetchFn: Fetch = fetch,
   page = window.location.pathname + window.location.search,
 ) {
-  sendRequest(fetchFn, demoEventPath, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...event, page }),
-    keepalive: true,
-  }).catch(() => undefined);
+  const body = JSON.stringify({ ...event, page });
+  lastDemoReport = lastDemoReport.then(() =>
+    sendRequest(fetchFn, demoEventPath, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: true,
+    }).catch(() => undefined),
+  );
+  return lastDemoReport;
 }
 
 // The saved seed in a response, or undefined if it is not one.
