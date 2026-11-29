@@ -1,0 +1,147 @@
+diff --git a/app/calendar/appointments-api.test.ts b/app/calendar/appointments-api.test.ts
+index f2359cb..2fa2724 100644
+--- a/app/calendar/appointments-api.test.ts
++++ b/app/calendar/appointments-api.test.ts
+@@ -104,15 +104,29 @@ describe("validateAppointmentFields", () => {
+ });
+ 
+ describe("buildProjectReturnSearch", () => {
+-  it("names the project, and the form only when asked", () => {
++  it("names the project, and the action only when there is one", () => {
+     expect(
+-      buildProjectReturnSearch({ projectId: "a-b", openForm: true }).toString(),
++      buildProjectReturnSearch({ projectId: "a-b", action: "none" }).toString(),
++    ).toBe("project=a-b");
++    expect(
++      buildProjectReturnSearch({ projectId: "a-b", action: "new" }).toString(),
+     ).toBe("project=a-b&appointment=new");
++  });
++
++  it("names the event for an edit or a delete", () => {
+     expect(
+       buildProjectReturnSearch({
+         projectId: "a-b",
+-        openForm: false,
++        action: "edit",
++        eventId: "e1",
+       }).toString(),
+-    ).toBe("project=a-b");
++    ).toBe("project=a-b&appointment=edit&event=e1");
++    expect(
++      buildProjectReturnSearch({
++        projectId: "a-b",
++        action: "delete",
++        eventId: "e1",
++      }).toString(),
++    ).toBe("project=a-b&appointment=delete&event=e1");
+   });
+ });
+diff --git a/app/calendar/appointments-api.ts b/app/calendar/appointments-api.ts
+index 1feaa56..6aa3778 100644
+--- a/app/calendar/appointments-api.ts
++++ b/app/calendar/appointments-api.ts
+@@ -1,3 +1,8 @@
++//
++// MARK: constants
++//
++//
++//
+ // Appointments between the server and the browser (AD #70 Add Appointments
+ // To Projects). Both sides import it, so it uses neither Node nor browser
+ // APIs. An appointment is a Google Calendar event: Abodeo keeps no copy.
+@@ -18,6 +23,11 @@ export const appointmentProjectProperty = "abodeoProject";
+ export const maxTitleLength = 200;
+ export const maxNotesLength = 5000;
+ 
++//
++// MARK: - grant return target
++//
++//
++//
+ // The dashboard's address when Google returns the browser to a project:
+ // ?project=<id>, and &appointment=new to open the new appointment form.
+ export const returnProjectParameter = "project";
+@@ -31,6 +41,11 @@ export type AppointmentReturnTarget = {
+   openForm: boolean;
+ };
+ 
++//
++// MARK: types
++//
++//
++//
+ export type ConnectionResponse = { ready: boolean };
+ 
+ // A project's appointment as the browser shows it. A timed appointment's
+@@ -75,6 +90,11 @@ export type EditAppointmentRequest = CreateAppointmentRequest & {
+   eventId: string;
+ };
+ 
++//
++// MARK: ids and errors
++//
++//
++//
+ // A Google event ID is letters and digits. Checked before it is used in a
+ // request or in the address Google returns the browser to.
+ export function isEventId(value: unknown): value is string {
+@@ -92,6 +112,11 @@ export type AppointmentProblem =
+   | "end-invalid"
+   | "end-before-start";
+ 
++//
++// MARK: dates and times
++//
++//
++//
+ const dateShape = /^(\d{4})-(\d{2})-(\d{2})$/;
+ const wallTimeShape = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+ 
+@@ -145,6 +170,11 @@ function countCharacters(text: string) {
+   return Array.from(text).length;
+ }
+ 
++//
++// MARK: validation
++//
++//
++//
+ // The fields cleaned for Google, or the first problem. An all-day
+ // appointment is one day, so its end becomes the day after (Google's end is
+ // exclusive).
+@@ -193,6 +223,11 @@ export function describeAppointmentProblem(problem: AppointmentProblem) {
+   }
+ }
+ 
++//
++// MARK: - grant return target
++//
++//
++//
+ // Where Google returns the browser: the dashboard, at the project.
+ export function buildProjectReturnSearch(target: AppointmentReturnTarget) {
+   const parameters = new URLSearchParams({
+diff --git a/app/calendar/use-project-appointments.ts b/app/calendar/use-project-appointments.ts
+index 5665f07..2016081 100644
+--- a/app/calendar/use-project-appointments.ts
++++ b/app/calendar/use-project-appointments.ts
+@@ -88,6 +88,11 @@ async function readJson(response: Response) {
+ 
+ const addAppointmentTimeout = 45_000;
+ 
++//
++//
++// MARK: - useProjectAppointments
++//
++//
+ export function useProjectAppointments({
+   accountId,
+   projectId,
+@@ -245,6 +250,7 @@ export function useProjectAppointments({
+ 
+   const closeForm = () => setIsFormOpen(false);
+ 
++  // MARK: - add
+   // Adds the appointment, then shows the list as Google now has it.
+   const add = async (fields: AppointmentFields): Promise<AddResult> => {
+     try {
