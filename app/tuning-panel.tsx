@@ -232,7 +232,7 @@ function buildCss(v: Values) {
   width: 64px;
 }
 .size-slider-shown {
-  color: #666;
+  color: var(--panel-note);
   font-size: 11px;
 }
 /* The 100% line runs behind the slider, so it shows on either side of
@@ -249,7 +249,7 @@ function buildCss(v: Values) {
   top: 50%;
   left: -6px;
   right: -6px;
-  border-top: 1px solid #1a1a1a;
+  border-top: 1px solid var(--ink);
   pointer-events: none;
 }
 .size-slider input {

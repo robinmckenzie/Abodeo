@@ -35,7 +35,7 @@
   --thumbnail-border: light-dark(#d8d3c6, #4a463d);
   --image-notes-border: light-dark(#d8d3c6, #4a463d);
   --caption-box: light-dark(#fff, #191815);
-  --placeholder: light-dark(#757575, #a39d90);
+  --placeholder: #a39d90;
   --account-panel: light-dark(#fdfcf8, #242320);
   --spinner-track: light-dark(#e0dbcd, #45413a);
   /* The due date's calendar page, and its strip for each month, January
@@ -68,6 +68,7 @@
   --viewer-arrow-off: light-dark(rgb(107 102 92 / 0.35), rgb(172 166 152 / 0.4));
   /* The keyboard shortcuts and tuning panels, and key caps. */
   --panel-border: light-dark(#ddd, #3a3731);
+  --panel-note: light-dark(#666, #aca698);
   --key: light-dark(#f7f5ef, #302e29);
   --key-border: light-dark(#ccc, #57534a);
   --key-pressed: light-dark(#e9e5da, #3d3a33);
@@ -457,9 +458,16 @@ body:has(.app-layout) {
   grid-template-columns: var(--side-column) minmax(0, 1fr);
 }
 
-/* Chrome's own colour in the light appearance, which is too dark on a dark
-   box. */
-::placeholder {
+/* The browser's own colour is too dark on a dark box. In the light appearance
+   it stays. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) ::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+  }
+}
+
+:root[data-appearance="dark"] ::placeholder {
   color: var(--placeholder);
   opacity: 1;
 }

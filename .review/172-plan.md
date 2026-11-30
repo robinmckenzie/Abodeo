@@ -81,8 +81,8 @@ Every shared colour gets a dark value, and the person can choose light, dark or 
   values equal to that, with dark ones.
 - Found while testing: placeholder text, the caption box and the account panel also get shared
   values. Placeholders and the caption box had the browser's own colours (3.9 and 2.4 in dark), and
-  the panel was the colour of the page. Light values equal Chrome's and today's. Other browsers have
-  their own placeholder colours, which now become Chrome's.
+  the panel was the colour of the page. Light values equal today's; placeholders are set in dark only (changed after the
+  implementation review).
 - Text meets requirement 11: checked by a script that measures every piece of text on each screen
   against what is behind it, including hover and error states by their shared values.
 - The development-only panels are readable; their charts keep their white ground.
