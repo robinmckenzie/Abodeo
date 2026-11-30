@@ -152,6 +152,28 @@
   color-scheme: dark;
 }
 
+/* What color-scheme cannot switch: which logo shows, and the trim that hides
+   the white rim of the Get Started image on a dark page. */
+:root {
+  --in-light: block;
+  --in-dark: none;
+  --get-started-trim: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) {
+    --in-light: none;
+    --in-dark: block;
+    --get-started-trim: inset(2.6% 0.9% round 4px);
+  }
+}
+
+:root[data-appearance="dark"] {
+  --in-light: none;
+  --in-dark: block;
+  --get-started-trim: inset(2.6% 0.9% round 4px);
+}
+
 *,
 *::before,
 *::after {
@@ -170,6 +192,14 @@ body:has(.welcome),
 body:has(.app-layout) {
   background: var(--paper);
   color: var(--ink);
+}
+
+:root .logo-light {
+  display: var(--in-light);
+}
+
+:root .logo-dark {
+  display: var(--in-dark);
 }
 
 .welcome {
@@ -370,6 +400,7 @@ body:has(.app-layout) {
   display: block;
   width: 100%;
   height: auto;
+  clip-path: var(--get-started-trim);
 }
 
 /* Only where the device can hover, so a tap on a phone does not leave the

@@ -10,7 +10,7 @@ import { useAccount } from "../account/use-account";
 import { useDemoClicks } from "../account/use-demo-clicks";
 import { loadAccountBin } from "../projects/account-projects";
 import { AppMenu, useScreenLinkClick, type MenuScreen } from "../app-menu";
-import logo from "../images/abodeo-home-logo.jpeg";
+import { Logo, logoName } from "../logo";
 import type { ScreenContext, ScreenLeave } from "../screen-context";
 import { useKeepScrollOnResize } from "./use-keep-scroll-on-resize";
 
@@ -71,13 +71,13 @@ export default function AppLayout() {
     >
       <header>
         <h1>
-          <Link to="/dashboard" onClick={getClickHandler("/dashboard", current)}>
-            <img
-              src={logo}
-              alt="Abodeo - Your home, sorted."
-              width={997}
-              height={868}
-            />
+          {/* Named, as a recorded demo click has no other name for it. */}
+          <Link
+            to="/dashboard"
+            aria-label={logoName}
+            onClick={getClickHandler("/dashboard", current)}
+          >
+            <Logo />
           </Link>
         </h1>
         <AppMenu

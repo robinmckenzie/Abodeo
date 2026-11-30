@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -43,6 +45,12 @@ describe("appearance", () => {
     expect(localStorage.getItem(appearanceStorageKey)).toBeNull();
     reload();
     expect(readMark()).toBeNull();
+  });
+
+  // The privacy page is a static file, so it has a copy of the script.
+  it("is applied by the same script on the privacy page", () => {
+    const page = readFileSync("public/privacy.html", "utf8");
+    expect(page.replaceAll("\r\n", "\n")).toContain(appearanceScript);
   });
 
   it("tells the control about a choice", () => {

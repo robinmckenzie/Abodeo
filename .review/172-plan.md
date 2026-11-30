@@ -104,6 +104,36 @@ logo shows its cream block on dark.
 Plan review skipped: no saved project data, server or API changes; the risk is in how it looks,
 which Robin judges.
 
+## Stage 3: logo, images and the demo
+
+Decision 9 (Robin): dark artwork for the logo. Light keeps today's JPEG.
+
+### Approach
+
+- `app/images/abodeo-home-logo-dark.webp`, the same 997 x 868: the JPEG's picture with the cream
+  around it transparent, off-white lettering, a lighter green tagline. Made by a script (not
+  committed, in `.review/172-screenshots/stage3`), with a smooth edge and no cream fringe.
+- `app/logo.tsx`: both images, one shown. Used by the welcome screen and the layout. Two images, so
+  that the dark one is already loaded when the person switches and the logo does not blank.
+  They are the same size, so nothing moves.
+- Which shows: `color-scheme` cannot switch an image, so `app.css` has `--in-light` and `--in-dark`
+  (`block` or `none`), set by the device's media query and by `data-appearance`.
+- Get Started: the file has a white rim. In dark only, a clip trims it.
+- Privacy page: `light-dark()` for its two colours, and the head script from `appearance.ts`, copied
+  as the page is static. A test fails if the two differ. Light unchanged.
+- The welcome fade needs no change if both screens have the same background: to be measured.
+- The demo follows the same rules (decision 5), so there is nothing to build: to be checked.
+
+### Validation
+
+- Build, typecheck, lint, tests.
+- Built app in Chrome: the welcome screen, Projects, the privacy page and the demo arrival in both
+  appearances, by device and by choice, and switching while open; the fade to Projects sampled
+  frame by frame on the background, in both; light compared with `main`.
+- The dark screens stage 2 only measured are looked at (see the handover comment).
+
+Plan review skipped: presentation only, which Robin judges.
+
 ## Found for later stages
 
 - Requirement 11 (contrast) conflicts with requirement 9 (light unchanged) where today's light
