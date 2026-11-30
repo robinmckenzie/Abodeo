@@ -4,11 +4,14 @@
 // storage. When one is chosen for good, this file can go.
 import { useEffect, useSyncExternalStore } from "react";
 
+import { isDiscovering } from "../discovery/discovery-mode";
 import { isTextField } from "../keyboard";
 
 export type Presentation = "floating-window" | "in-place";
 
-const storageKey = "abodeo-project-presentation";
+const storageKey = isDiscovering()
+  ? "abodeo-discovery-presentation"
+  : "abodeo-project-presentation";
 
 let current: Presentation | null = null;
 const listeners = new Set<() => void>();

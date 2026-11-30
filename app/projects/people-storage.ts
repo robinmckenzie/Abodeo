@@ -3,9 +3,12 @@
 // A signed-in account's list is never kept here (see account-people.ts). This
 // is the only code that touches the list in browser storage; what is done with
 // it, such as removing someone from the projects, is in people-management.ts.
+import { isDiscovering } from "../discovery/discovery-mode";
 import { parsePeople, serialisePeople, type Person } from "./people";
 
-export const peopleKey = "abodeo-people";
+export const peopleKey = isDiscovering()
+  ? "abodeo-discovery-people"
+  : "abodeo-people";
 
 // Removal and assignment in different tabs take turns on this lock, where the
 // browser has Web Locks.

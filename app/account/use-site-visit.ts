@@ -4,6 +4,7 @@
 // remember, which may report again.
 import { useEffect } from "react";
 
+import { isDiscoveryPage } from "../discovery/discovery-mode";
 import { reportVisit } from "./account-client";
 
 export const visitReportedKey = "abodeo_visit_reported";
@@ -24,6 +25,7 @@ export function reportVisitOnce(
 
 export function useSiteVisit() {
   useEffect(() => {
+    if (isDiscoveryPage()) return;
     try {
       reportVisitOnce(window.location.search, window.sessionStorage);
     } catch {

@@ -8,6 +8,7 @@
 // local storage before they first wait, so that a save started as the page is
 // left is complete before it goes.
 import { demoArrivalParameter, isDemoArrival } from "../account/account-api";
+import { isDiscovering } from "../discovery/discovery-mode";
 import { isKnownAssignee } from "./people";
 import { readStoredPeople, withPeopleLock } from "./people-storage";
 import {
@@ -21,7 +22,10 @@ import {
 } from "./projects";
 import type { Task } from "./tasks";
 
-const keyPrefix = "abodeo-project:";
+const realKeyPrefix = "abodeo-project:";
+const keyPrefix = isDiscovering()
+  ? "abodeo-discovery-project:"
+  : realKeyPrefix;
 
 // While signed in: whether the account has projects of its own, so that the
 // welcome screen can be chosen before the account's projects load. Only yes
@@ -222,6 +226,7 @@ export function writeAccountHint(accountId: string, hasProjects: boolean) {
 }
 
 export function removeAccountHint() {
+  if (isDiscovering()) return;
   try {
     localStorage.removeItem(accountHintKey);
   } catch {
@@ -292,7 +297,7 @@ if(!q.has("welcome")&&!q.has(${JSON.stringify(demoArrivalParameter)})){
 var h=null;try{h=JSON.parse(localStorage.getItem(${JSON.stringify(accountHintKey)}))}catch(e){}
 if(h&&typeof h.hasProjects==="boolean"){
 if(h.hasProjects)document.documentElement.setAttribute(${JSON.stringify(hasProjectsAttribute)},"")}else{
-var p=${JSON.stringify(keyPrefix)};
+var p=${JSON.stringify(realKeyPrefix)};
 for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i)||"";
 if(k.indexOf(p)===0){
 document.documentElement.setAttribute(${JSON.stringify(hasProjectsAttribute)},"");break}}}}
