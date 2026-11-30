@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
+import { isDiscovering } from "../discovery/discovery-mode";
 import { accountReturnPath } from "./account-api";
 import {
   loadAccountSession,
@@ -121,7 +122,9 @@ export function useAccount({
       const thisCheck = ++checks;
       lastCheck = Date.now();
       clearTimeout(timer);
-      const session = await loadAccountSession();
+      const session = isDiscovering()
+        ? ({ kind: "signed-out" } as const)
+        : await loadAccountSession();
       if (!isCurrent || thisCheck !== checks) return;
       if (session.kind !== "signed-in") {
         setView(session);

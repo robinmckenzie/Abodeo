@@ -11,6 +11,7 @@ import { useDemoClicks } from "../account/use-demo-clicks";
 import { loadAccountBin } from "../projects/account-projects";
 import { AppMenu, useScreenLinkClick, type MenuScreen } from "../app-menu";
 import logo from "../images/abodeo-home-logo.jpeg";
+import { DiscoveryHud } from "../discovery/discovery-hud";
 import type { ScreenContext, ScreenLeave } from "../screen-context";
 import { useKeepScrollOnResize } from "./use-keep-scroll-on-resize";
 
@@ -93,6 +94,7 @@ export default function AppLayout() {
         />
       </header>
       <Outlet context={context} />
+      <DiscoveryHud />
     </div>
   );
 }

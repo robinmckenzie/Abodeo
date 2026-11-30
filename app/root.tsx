@@ -10,10 +10,12 @@ import {
 import type { Route } from "./+types/root";
 import { useSiteVisit } from "./account/use-site-visit";
 import { useUsageLabel } from "./account/use-usage-label";
+import { discoveryScript } from "./discovery/discovery-mode";
 import { fadeTuningScript } from "./fade-tuning-panel";
 import { hasProjectsScript } from "./projects/project-storage";
 import { sizeTuningScript } from "./size-sliders";
 import "./app.css";
+import "./discovery/discovery.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -32,6 +34,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Hides the Get Started button from the first frame when projects
             are saved. */}
         <script dangerouslySetInnerHTML={{ __html: hasProjectsScript }} />
+        <script dangerouslySetInnerHTML={{ __html: discoveryScript }} />
       </head>
       <body>
         {children}
