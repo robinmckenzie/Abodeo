@@ -50,7 +50,8 @@ tuning panels, stay in the browser either way.
   (`app/account/*.server.ts`). Every address under `/api` goes to the resource route
   `app/routes/api.ts`, which serves Better Auth's Google endpoints, `/api/account/status`
   (whether sign-in is configured), `/api/account/profile` (the preferred name), `/api/account/activity` (see
-  [Sign-in history](#sign-in-history)), `/api/demo/activity` (see
+  [Sign-in history](#sign-in-history)), `/api/demo/activity` and
+  `/api/demo/activity/access` (whether the signed-in account may see it, for the menu link; see
   [Demo activity page](#demo-activity-page-ad-141)), `/api/projects` (see
   [Projects while signed in](#projects-while-signed-in)) and the Calendar
   endpoints `/api/calendar/test-appointment`, `/api/calendar/callback`,

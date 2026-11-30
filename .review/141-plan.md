@@ -148,3 +148,13 @@ paths are routed like the others. `isDemoEventPath`-style checks so that
 - The events table has fixed column widths (time and page), so that the columns line up from
   one visit to the next, found in the browser check.
 - GLOSSARY: **Demo visit** added.
+
+## Implementation review
+
+Codex, one round, on commit d322b9e: no functional issue, two low findings, both fixed in a
+further commit.
+
+1. The planned route test for the empty state was missing. Added.
+2. The README's "How it works" list left out `/api/demo/activity/access`. Added.
+
+No findings left open. No second round: neither fix changes the app's behaviour.

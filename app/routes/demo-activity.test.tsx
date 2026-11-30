@@ -53,7 +53,12 @@ const events = [
 function fakeServer({
   status = 200,
   isSignedIn = true,
-}: { status?: number; isSignedIn?: boolean } = {}) {
+  storedEvents = events,
+}: {
+  status?: number;
+  isSignedIn?: boolean;
+  storedEvents?: DemoActivityEvent[];
+} = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (path: string) => {
@@ -79,7 +84,7 @@ function fakeServer({
           return Response.json({ canView: status === 200 });
         case "/api/demo/activity":
           return status === 200
-            ? Response.json({ events })
+            ? Response.json({ events: storedEvents })
             : Response.json({ error: "not_allowed" }, { status });
       }
       return new Response(null, { status: 404 });
@@ -117,6 +122,13 @@ describe("DemoActivity", () => {
     ).toBeTruthy();
     expect(within(visits[0]).getByText("/?demo")).toBeTruthy();
     expect(within(visits[0]).getAllByRole("row")).toHaveLength(7);
+  });
+
+  it("says so when there are no visits yet", async () => {
+    fakeServer({ storedEvents: [] });
+    await renderPage();
+    expect(screen.getByText("No demo visits yet.")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("links to itself in the menu only for Robin", async () => {
