@@ -527,17 +527,39 @@ function Beacon({
       if (tip.textContent !== how) tip.textContent = how;
       const width = tip.offsetWidth;
       const height = tip.offsetHeight;
-      const x = Math.max(
-        12,
-        Math.min(
-          window.innerWidth - width - 12,
-          box.left + Math.min(box.width, 360) / 2 - width / 2,
-        ),
-      );
-      const isAbove = box.top - height - 22 > 8;
-      const y = isAbove ? box.top - height - 20 : box.bottom + 20;
-      tip.classList.toggle("is-below", !isAbove);
+      // Beside what is in a form, so as not to cover what is around it.
+      const isInForm = !!target.closest(".project-form");
+      const side =
+        isInForm && box.left - width - 24 > 8
+          ? "left"
+          : isInForm && box.right + width + 24 < window.innerWidth - 8
+            ? "right"
+            : box.top - height - 22 > 8
+              ? "above"
+              : "below";
+      const isBeside = side === "left" || side === "right";
+      const x = isBeside
+        ? side === "left"
+          ? box.left - width - 22
+          : box.right + 22
+        : Math.max(
+            12,
+            Math.min(
+              window.innerWidth - width - 12,
+              box.left + Math.min(box.width, 360) / 2 - width / 2,
+            ),
+          );
+      const y = isBeside
+        ? box.top + box.height / 2 - height / 2
+        : side === "above"
+          ? box.top - height - 20
+          : box.bottom + 20;
+      tip.dataset.side = side;
       tip.style.transform = `translate(${x}px, ${y}px)`;
+      if (isBeside) {
+        tip.style.removeProperty("--arrow");
+        return;
+      }
       tip.style.setProperty(
         "--arrow",
         `${Math.max(14, Math.min(width - 14, box.left + Math.min(box.width, 360) / 2 - x))}px`,

@@ -1,14 +1,16 @@
 /* PROTOTYPE, throwaway. The discovery tutorial: fog over what is not yet
    known, the mist at the page's edges, and everything drawn over the app. */
 html[data-discovery] {
-  --dock-room: 8.5rem;
+  --dock-room: 9.25rem;
+  /* The mist runs to the window's edge. */
+  scrollbar-gutter: auto;
 }
 
 /* ---- Fog ---- */
 
 /* A blur, not opacity: the form's arriving animation fills opacity. */
 html[data-discovery] :is(
-  .project-form .task-entry,
+  .project-form .task-section .task-entry,
   .project-form .assignee-list,
   .project-form-main > label[for$="-notes"],
   .project-form-main textarea[name="notes"],
@@ -21,7 +23,7 @@ html[data-discovery] :is(
   transition: filter 1.8s ease-out;
 }
 
-html[data-discovery]:not([data-known~="add"]) .project-form .task-entry,
+html[data-discovery]:not([data-known~="add"]) .project-form .task-section .task-entry,
 html[data-discovery]:not([data-known~="people"]) .project-form .assignee-list,
 html[data-discovery]:not([data-known~="notes"])
   .project-form-main > :is(label[for$="-notes"], textarea[name="notes"]),
@@ -70,6 +72,14 @@ html[data-discovery] .project-window {
     calc((100dvh - var(--dock-room) - 40rem) / 2)
   );
   margin-bottom: auto;
+  /* Mist inside the window too. */
+  background:
+    radial-gradient(
+      ellipse 85% 80% at 62% 30%,
+      transparent 40%,
+      rgb(184 200 213 / calc(var(--mist) * 0.75)) 110%
+    ),
+    var(--card);
 }
 
 html[data-discovery] .screen-panel {
@@ -168,8 +178,8 @@ html[data-discovery] {
   align-items: center;
   gap: 1rem;
   box-sizing: border-box;
-  width: min(44rem, calc(100vw - var(--side-column) - 3rem));
-  min-height: 5.6rem;
+  width: min(47rem, calc(100vw - var(--side-column) - 3rem));
+  min-height: 7rem;
   padding: 0.7rem 1rem 0.7rem 8rem;
   translate: -50% 0;
   border-radius: 1.25rem;
@@ -446,7 +456,14 @@ html[data-discovery] {
   transform: translateX(-50%) rotate(45deg);
 }
 
-.discovery-tip.is-below::after { top: -5px; bottom: auto; }
+.discovery-tip:is([data-side="left"], [data-side="right"])::after {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.discovery-tip[data-side="below"]::after { top: -5px; bottom: auto; }
+.discovery-tip[data-side="left"]::after { left: 100%; }
+.discovery-tip[data-side="right"]::after { left: 0; }
 
 /* Floating XP */
 .discovery-floats { position: absolute; inset: 0; overflow: hidden; }
@@ -478,10 +495,11 @@ html[data-discovery] {
 /* Toasts */
 .discovery-toasts {
   position: absolute;
-  top: 1rem;
-  right: 1.5rem;
+  left: calc(50% + var(--side-column) / 2);
+  bottom: calc(var(--dock-room) + 0.25rem);
   display: grid;
-  justify-items: end;
+  justify-items: center;
+  translate: -50% 0;
   gap: 0.6rem;
 }
 
@@ -520,7 +538,7 @@ html[data-discovery] {
 .discovery-toast.is-secret div > span { color: #d8cdec; }
 
 @keyframes discovery-toast-in {
-  from { transform: translateX(3rem); opacity: 0; }
+  from { transform: translateY(2rem); opacity: 0; }
 }
 
 /* Banners */
@@ -783,6 +801,7 @@ body:has(.discovery-start) { background: #dfe8ee; }
     flex-wrap: wrap;
   }
 
+  .discovery-toasts { left: 50%; }
   .discovery-medal { width: 4.8rem; height: 4.8rem; }
   .discovery-level-name { display: none; }
   .discovery-journal-pages { grid-template-columns: 1fr; gap: 0; }

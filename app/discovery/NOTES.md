@@ -86,7 +86,13 @@ Fog, in CSS, by absence of a token from `data-known`:
 
 ## Status
 
-- 30 November 2026, end of the first session, stopped for context at 166k. Worktree made, hooks and `discovery-mode.ts` committed, not yet run or type-checked. Everything else in the build plan is still to do: an attempt to write the quests, world, sound and engine files failed at the shell (an apostrophe in a large heredoc), and nothing of it was saved. Use the Write tool for those files.
-- Then: run it, drive it through all twelve quests in headless Chrome (see `docs/agents/local-checks.md`), look at screenshots, commit, leave a dev server running or give Robin the command.
-- Second session: quests, world, engine and sound written. Next: house, HUD, CSS, start page, then the browser run.
-- House, HUD, CSS and start page written and type-checked. Next: the browser run.
+30 November 2026, end of the second session (stopped at Robin's request, context 155k). About 80% done. Worktree clean, all committed locally.
+
+- Every file in the build plan is written. `tsc` is clean after the last edits. ESLint was clean before the last HUD edit, and was not run again.
+- Differences from the plan: toasts sit above the dock, not at the top right, where they covered the form's Close. Beacon tips sit beside a target in a form, not above, where they covered tasks. The mist also tints the project window. The scroll bar gutter is turned off. The dock has a fixed minimum height.
+- Played in headless Chrome: start page, and quests open, tick, close, add and rename, with the Esc secret and the level-up, all learned and looking good. Those screenshots were before the changes in the line above, so none of those changes has been seen yet.
+- Not yet played: learning move (the run reached that quest, then stopped on a quoting mistake in its script, since fixed and not re-run), assign, people, person, create, due, boss, the ending, the Journal, the other seven secrets, Show me on each, in-place presentation (E), jumping to a chapter, Start again, Leave, whether the real data is left alone, and the console errors.
+- `play/run.mjs` drives all twelve quests with real mouse events: `node app/discovery/play/run.mjs <folder for screenshots>`. It expects the app on port 5190 and prints each step, then the console errors. It also writes fake `abodeo-project:real` and `abodeo-people` values and prints them at the end: both should say "untouched".
+- The dev server was stopped. Run it from PowerShell: `npm run dev -- --port 5190`.
+
+Next: re-run, look at the screenshots, fix, play what the script does not cover, then leave a dev server running and give Robin the `/discover` link.
