@@ -88,3 +88,4 @@ Fog, in CSS, by absence of a token from `data-known`:
 
 - 30 November 2026, end of the first session, stopped for context at 166k. Worktree made, hooks and `discovery-mode.ts` committed, not yet run or type-checked. Everything else in the build plan is still to do: an attempt to write the quests, world, sound and engine files failed at the shell (an apostrophe in a large heredoc), and nothing of it was saved. Use the Write tool for those files.
 - Then: run it, drive it through all twelve quests in headless Chrome (see `docs/agents/local-checks.md`), look at screenshots, commit, leave a dev server running or give Robin the command.
+- Second session: quests, world, engine and sound written. Next: house, HUD, CSS, start page, then the browser run.
