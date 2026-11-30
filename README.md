@@ -681,8 +681,10 @@ for a Vercel login, because the project uses Vercel's Standard Protection.
 - The Production environment has the sign-in variables listed under
   [Sign-in](#sign-in). Without them the app still works, with sign-in
   reported as unavailable.
-- `main` is the production branch. `vercel.json` turns off deployment for every
-  other branch, so pushing a branch or opening a pull request deploys nothing.
+- `main` is the production branch. `vercel.json` also deploys branches whose
+  name starts with `Preview-`, as [previews](#previews), and turns off
+  deployment for every other branch, so pushing one or opening a pull request
+  from it deploys nothing.
 
 ### Setting up the Vercel project
 
@@ -690,8 +692,8 @@ This was done once, and is only needed again if the project is recreated.
 Importing deploys straight away, so Robin approves the first deployment before
 it starts.
 
-1. Make sure `main` contains `vercel.json`, so that only `main` deploys from the
-   start.
+1. Make sure `main` contains `vercel.json`, so that only `main` and `Preview-` branches deploy
+   from the start.
 2. In Vercel, choose Add New, then Project, and import `robinmckenzie/Abodeo`
    from GitHub, giving Vercel's GitHub app access to the repository if asked.
 3. Choose Robin's Hobby team and the project name `abodeo`. Keep the detected
@@ -713,6 +715,25 @@ it starts.
   needs Robin's approval first.
 - A page opened before a deployment keeps running the old code until it is
   reloaded, so check a new deployment in a fresh window.
+
+### Previews
+
+Pushing a branch whose name starts with `Preview-` (with a capital P) deploys it
+to its own address, leaving production as it is. To preview a ticket's branch,
+push a copy of it under such a name, for example
+`git push origin 170-Living-House:Preview-170-Living-House`.
+
+- The branch must contain the `Preview-*` rule in `vercel.json`, as any branch
+  made from a `main` that has it does. A push whose last commit changes only
+  `.review/` deploys nothing.
+- To open it, go to the Vercel project's Deployments list and choose the
+  deployment. The domain containing `-git-` follows the branch as more is pushed.
+  The others are for that one deployment.
+- Previews ask for a Vercel login. To show one to somebody without access, use
+  Share on the deployment to make a link. The Hobby plan may limit how many.
+- Previews have no sign-in and do not use production's database. Projects are
+  kept in the browser, separately for each address.
+- Delete the branch on GitHub when it is no longer needed.
 
 ### Checking a deployment
 
