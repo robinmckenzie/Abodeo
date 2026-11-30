@@ -245,6 +245,8 @@ export function startTour(
       },
     })),
     onHighlighted: followSize,
+    // The dimming, in the app's shared colour.
+    overlayColor: "var(--tour-dim)",
     overlayClickBehavior: "none",
     disableActiveInteraction: true,
     // No close (×) button (decision 31 on AD #139): "Skip tour" ends it.

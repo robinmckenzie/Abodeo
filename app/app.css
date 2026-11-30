@@ -16,6 +16,77 @@
   --outline: #cfc8b8;
   --field-border: #ddd7c9;
   --card-border: #e7e2d6;
+  /* The page behind every screen but the welcome screen and the app's own. */
+  --page: #fff;
+  --page-ink: var(--ink);
+  /* --paper with no opacity, for fading out to nothing. */
+  --paper-clear: rgb(253 252 248 / 0);
+  /* Borders of sign-in and of text fields that stand out more. */
+  --control-border: #8a857a;
+  --divider: #e4dfd2;
+  --faint: #a39d90;
+  --done-ink: #8a8478;
+  --pending-ink: #7a7568;
+  --over-limit: #8a1c1c;
+  --error: #fdecec;
+  --error-border: #d9777a;
+  --thumbnail: #f6f3ec;
+  --thumbnail-border: #d8d3c6;
+  --image-notes-border: #d8d3c6;
+  --spinner-track: #e0dbcd;
+  /* The due date's calendar page, and its strip for each month, January
+     first, following Robin's reference: muted blue, pink, red, green, coral
+     pink, light green, golden yellow, orange, brown, deep pink, purple and
+     deep blue. */
+  --date-icon-top: #fff;
+  --date-icon-foot: #f2f0ea;
+  --date-icon-border: #d9d4c7;
+  --date-icon-rings: #8a857a;
+  --month-ink: #fff;
+  --month-1: #4a78b5;
+  --month-2: #e88cc0;
+  --month-3: #d8261c;
+  --month-4: #2a9a32;
+  --month-5: #ee8a8a;
+  --month-6: #7dbd55;
+  --month-7: #e5b43a;
+  --month-8: #ec7816;
+  --month-9: #7a4a1f;
+  --month-10: #c8245c;
+  --month-11: #8a4f9f;
+  --month-12: #1f5ea8;
+  /* The photo viewer's arrows. */
+  --viewer-disc: rgb(255 255 255 / 0.26);
+  --viewer-arrow-circle: rgb(255 255 255 / 0.66);
+  --viewer-arrow-off: rgb(107 102 92 / 0.35);
+  /* The keyboard shortcuts and tuning panels, and key caps. */
+  --panel-border: #ddd;
+  --key: #f7f5ef;
+  --key-border: #ccc;
+  --key-pressed: #e9e5da;
+  /* Shadows: the colour only, as the offsets belong to each use. */
+  --shadow-account: rgb(26 26 26 / 0.14);
+  --shadow-bar-hover: rgb(26 26 26 / 0.06);
+  --shadow-date-icon: rgb(26 26 26 / 0.08);
+  --shadow-lifted: rgb(26 26 26 / 0.08);
+  --shadow-window: rgb(26 26 26 / 0.18);
+  --shadow-floating-list: rgb(26 26 26 / 0.12);
+  --shadow-message: rgb(26 26 26 / 0.12);
+  --shadow-panel: rgb(0 0 0 / 0.15);
+  --shadow-key-pressed: rgb(0 0 0 / 0.15);
+  /* The dimming behind dialogs, and while files are dragged over. */
+  --backdrop: rgb(26 26 26 / 0.22);
+  --backdrop-drop: rgb(26 26 26 / 0.55);
+  --page-drop: rgb(26 26 26 / 0.45);
+  /* The demo tour: driver.js's own colours, set here instead (see
+     .tour-popover), and its dimming. */
+  --tour-bubble: #fff;
+  --tour-button-ink: #2d2d2d;
+  --tour-button-hover: #f7f7f7;
+  --tour-progress: #727272;
+  --tour-shadow: rgb(0 0 0 / 0.4);
+  --tour-dim: #000;
+  --tour-window-dim: rgb(0 0 0 / 0.7);
   /* Round icon buttons: the button, the icon in it, its line weight (in the
      icon's 20 units), and the gap between the button's edge and the circle
      drawn in it, which lines edges up. */
@@ -72,14 +143,14 @@
 
 body {
   margin: 0;
-  background: #ffffff;
-  color: var(--ink);
+  background: var(--page);
+  color: var(--page-ink);
 }
 
 @media (prefers-color-scheme: dark) {
-  body {
-    background: #111111;
-    color: #f2f2f2;
+  :root {
+    --page: #111111;
+    --page-ink: #f2f2f2;
   }
 }
 
@@ -545,7 +616,7 @@ body:has(.app-layout) {
   display: block;
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #8a857a;
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   background: transparent;
   text-align: center;
@@ -595,7 +666,7 @@ body:has(.app-layout) {
   padding: 1rem 1.15rem;
   border-radius: 12px;
   background: var(--paper);
-  box-shadow: 0 6px 24px rgb(26 26 26 / 0.14);
+  box-shadow: 0 6px 24px var(--shadow-account);
   color: var(--ink);
   line-height: 1.45;
 }
@@ -625,7 +696,7 @@ body:has(.app-layout) {
   flex: 1;
   min-width: 0;
   padding: 0.3rem 0.5rem;
-  border: 1px solid #8a857a;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   background: var(--card);
 }
@@ -728,7 +799,7 @@ body:has(.app-layout) {
   bottom: 0;
   height: var(--title-fade);
   z-index: -1;
-  background: linear-gradient(var(--paper), rgb(253 252 248 / 0));
+  background: linear-gradient(var(--paper), var(--paper-clear));
 }
 
 :root:has([data-sticky-titles]) {
@@ -843,7 +914,7 @@ html:has(.app-layout) {
 
 .project-bar:not(.is-expanded) > button:hover {
   border-color: var(--outline);
-  box-shadow: 0 2px 10px rgb(26 26 26 / 0.06);
+  box-shadow: 0 2px 10px var(--shadow-bar-hover);
 }
 
 .project-bar-text {
@@ -889,10 +960,10 @@ html:has(.app-layout) {
   width: 4.5rem;
   margin-top: 0.25rem;
   padding-top: 0.5rem;
-  border: 1px solid #d9d4c7;
+  border: 1px solid var(--date-icon-border);
   border-radius: 6px;
-  background: linear-gradient(#fff, #f2f0ea);
-  box-shadow: 0 1px 2px rgb(26 26 26 / 0.08);
+  background: linear-gradient(var(--date-icon-top), var(--date-icon-foot));
+  box-shadow: 0 1px 2px var(--shadow-date-icon);
   color: var(--ink-soft);
   line-height: 1;
 }
@@ -904,7 +975,7 @@ html:has(.app-layout) {
   width: 100%;
   height: 0.5rem;
   fill: none;
-  stroke: #8a857a;
+  stroke: var(--date-icon-rings);
   stroke-width: 1.1;
   stroke-linecap: round;
 }
@@ -933,7 +1004,7 @@ html:has(.app-layout) {
   padding: 0.1875rem 0;
   border-radius: 0 0 5px 5px;
   background: var(--month-colour);
-  color: #fff;
+  color: var(--month-ink);
   font-size: 0.5625rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -994,9 +1065,9 @@ html:has(.app-layout) {
   height: 3.9375rem;
   object-fit: cover;
   object-position: top;
-  border: 1px solid #d8d3c6;
+  border: 1px solid var(--thumbnail-border);
   border-radius: 8px;
-  background: #f6f3ec;
+  background: var(--thumbnail);
 }
 
 .project-bar-unsaved ~ .project-bar-thumbnail {
@@ -1010,7 +1081,7 @@ html:has(.app-layout) {
   border: 1px solid var(--outline);
   border-radius: 12px;
   background: var(--card);
-  box-shadow: 0 4px 18px rgb(26 26 26 / 0.08);
+  box-shadow: 0 4px 18px var(--shadow-lifted);
 }
 
 /* A new project's bar has no arrow, so it keeps a little less space below
@@ -1045,11 +1116,11 @@ html:has(.app-layout) {
   border-radius: 16px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgb(26 26 26 / 0.18);
+  box-shadow: 0 20px 60px var(--shadow-window);
 }
 
 .project-window::backdrop {
-  background: rgb(26 26 26 / 0.22);
+  background: var(--backdrop);
 }
 
 /* A third column for the tasks and appointments (AD #88) when the window is
@@ -1238,10 +1309,10 @@ html:has(.app-layout) {
   gap: 8px;
   margin: 0;
   padding: 10px 12px 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
   background: var(--card);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  box-shadow: 0 2px 8px var(--shadow-panel);
 }
 
 .assignee-tuning-panel legend {
@@ -1269,11 +1340,11 @@ html:has(.app-layout) {
   z-index: 2;
   max-width: calc(13.5rem - 16px);
   padding: 8px 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  box-shadow: 0 2px 8px var(--shadow-panel);
   font-size: 12px;
 }
 
@@ -1313,10 +1384,10 @@ html:has(.app-layout) {
   display: block;
   min-width: 1.5rem;
   padding: 1px 5px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--key-border);
   border-radius: 4px;
-  background: #f7f5ef;
-  box-shadow: 0 1px 0 #ccc;
+  background: var(--key);
+  box-shadow: 0 1px 0 var(--key-border);
   font: inherit;
   font-weight: 600;
   text-align: center;
@@ -1324,8 +1395,8 @@ html:has(.app-layout) {
 
 .keyboard-shortcuts button:active kbd {
   transform: translateY(1px);
-  background: #e9e5da;
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.15);
+  background: var(--key-pressed);
+  box-shadow: inset 0 1px 2px var(--shadow-key-pressed);
 }
 
 .keyboard-shortcuts .is-current {
@@ -1649,7 +1720,7 @@ html:has(.app-layout) {
   place-items: center;
   width: 1rem;
   height: 1.75rem;
-  color: #a39d90;
+  color: var(--faint);
   cursor: grab;
 }
 
@@ -1676,7 +1747,7 @@ html:has(.app-layout) {
 }
 
 .task.is-done .task-title {
-  color: #8a8478;
+  color: var(--done-ink);
   text-decoration: line-through;
 }
 
@@ -1758,7 +1829,7 @@ html:has(.app-layout) {
   height: 1.6875rem;
   border-radius: 4px;
   object-fit: cover;
-  background: #f6f3ec;
+  background: var(--thumbnail);
 }
 
 /* Where picture files dragged over the page would go. */
@@ -1789,7 +1860,7 @@ html:has(.app-layout) {
 }
 
 .task-assignee.is-unassigned {
-  color: #a39d90;
+  color: var(--faint);
 }
 
 .task-assignee:is(:hover, [aria-expanded="true"]) {
@@ -1817,7 +1888,7 @@ html:has(.app-layout) {
   border: 1px solid var(--card-border);
   border-radius: 10px;
   background: var(--card);
-  box-shadow: 0 8px 28px rgb(26 26 26 / 0.12);
+  box-shadow: 0 8px 28px var(--shadow-floating-list);
   color: var(--ink);
 }
 
@@ -2159,9 +2230,9 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   height: 5.25rem;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #d8d3c6;
+  border: 1px solid var(--thumbnail-border);
   border-radius: 8px;
-  background: #f6f3ec;
+  background: var(--thumbnail);
   cursor: zoom-in;
 }
 
@@ -2188,7 +2259,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   width: 100%;
   margin-top: 0.125rem;
   padding: 0.25rem 0.375rem;
-  border: 1px solid #d8d3c6;
+  border: 1px solid var(--image-notes-border);
   border-radius: 6px;
   font: inherit;
   font-size: 0.875rem;
@@ -2209,7 +2280,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .image-entry-count.is-over {
-  color: #8a1c1c;
+  color: var(--over-limit);
 }
 
 .image-viewer {
@@ -2280,7 +2351,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   /* Over the page behind the dialog, so a blurred, lightened circle sets them
      apart from it. When the button is on, the arrow's circle is lighter than
      the disc around it; when it is off, the two are the same. */
-  background: rgb(255 255 255 / 0.26);
+  background: var(--viewer-disc);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   color: var(--muted);
@@ -2305,7 +2376,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
    would fade the disc too. */
 .image-viewer-previous[aria-disabled],
 .image-viewer-next[aria-disabled] {
-  color: rgb(107 102 92 / 0.35);
+  color: var(--viewer-arrow-off);
   cursor: default;
 }
 
@@ -2313,7 +2384,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
    page): 66% white over the disc's 26%. */
 .image-viewer-previous:not([aria-disabled]) circle,
 .image-viewer-next:not([aria-disabled]) circle {
-  fill: rgb(255 255 255 / 0.66);
+  fill: var(--viewer-arrow-circle);
 }
 
 .image-viewer-previous:hover:not([aria-disabled]) circle,
@@ -2363,7 +2434,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border: 1px solid var(--card-border);
   border-radius: 12px;
   background: var(--card);
-  box-shadow: 0 4px 18px rgb(26 26 26 / 0.12);
+  box-shadow: 0 4px 18px var(--shadow-message);
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
@@ -2375,8 +2446,8 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .floating-message.is-error {
-  border-color: #d9777a;
-  background: #fdecec;
+  border-color: var(--error-border);
+  background: var(--error);
 }
 
 .floating-message.is-fading {
@@ -2399,7 +2470,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .image-entry-spinner-track {
-  stroke: #e0dbcd;
+  stroke: var(--spinner-track);
 }
 
 .image-entry-spinner-arc {
@@ -2424,7 +2495,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 
 .image-entry-pending-size {
   margin: 0;
-  color: #7a7568;
+  color: var(--pending-ink);
   font-size: 0.8125rem;
 }
 
@@ -2446,7 +2517,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .projects-screen.is-drop-target .project-window::backdrop {
-  background: rgb(26 26 26 / 0.55);
+  background: var(--backdrop-drop);
 }
 
 .projects-screen.is-drop-target::after {
@@ -2454,7 +2525,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: rgb(26 26 26 / 0.45);
+  background: var(--page-drop);
   pointer-events: none;
 }
 
@@ -2619,7 +2690,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 .people-panel h3 { margin: 0 0 0.75rem; font-size: 1.25rem; }
 .people-panel hr { border: 0; border-top: 1px solid var(--card-border); margin: 1.25rem 0 0.5rem; }
 .people-quick-add { display: flex; gap: 0.75rem; }
-.people-quick-add input { flex: 1; min-width: 0; width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #8a857a; border-radius: 6px; background: var(--card); }
+.people-quick-add input { flex: 1; min-width: 0; width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--control-border); border-radius: 6px; background: var(--card); }
 .people-panel .people-list { margin: 0.5rem 0 0; gap: 0.25rem; }
 .people-item { position: relative; border-radius: 8px; padding: 0.375rem; }
 .people-item:hover, .people-item.is-expanded { background: var(--row-tint); }
@@ -2636,7 +2707,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 .people-save-status { padding: 0.25rem 0.5rem 0.25rem 2.5rem; color: var(--muted); font-size: 0.8125rem; }
 .people-save-invalid, .people-save-failed { color: var(--red); }
 .people-save-status button { margin-left: 0.75rem; }
-.people-item .people-confirm { max-width: 420px; margin: 0.25rem 0 0.5rem auto; padding: 0.75rem; border: 1px solid #8a857a; border-radius: 6px; background: var(--card); justify-content: flex-end; }
+.people-item .people-confirm { max-width: 420px; margin: 0.25rem 0 0.5rem auto; padding: 0.75rem; border: 1px solid var(--control-border); border-radius: 6px; background: var(--card); justify-content: flex-end; }
 .people-confirm > div { display: flex; gap: 0.5rem; }
 .people-item.is-dragged { opacity: 0.4; }
 .people-item.drops-before::before, .people-item.drops-after::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: var(--muted); }
@@ -2684,7 +2755,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.625rem 0;
-  border-top: 1px solid #e4dfd2;
+  border-top: 1px solid var(--divider);
 }
 
 .appointment-entry .due-date-icon {
@@ -2746,11 +2817,11 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border-radius: 16px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgb(26 26 26 / 0.18);
+  box-shadow: 0 20px 60px var(--shadow-window);
 }
 
 .task-photos-dialog::backdrop {
-  background: rgb(26 26 26 / 0.22);
+  background: var(--backdrop);
 }
 
 .task-photos-dialog-body {
@@ -2790,12 +2861,12 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border-radius: 16px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgb(26 26 26 / 0.18);
+  box-shadow: 0 20px 60px var(--shadow-window);
 }
 
 .delete-dialog::backdrop,
 .confirm-dialog::backdrop {
-  background: rgb(26 26 26 / 0.22);
+  background: var(--backdrop);
 }
 
 .delete-dialog h2,
@@ -2888,6 +2959,8 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   max-width: 22rem;
   padding: 1.1rem 1.25rem;
   border-radius: 10px;
+  background-color: var(--tour-bubble);
+  box-shadow: 0 1px 10px var(--tour-shadow);
   color: var(--ink);
 }
 
@@ -2919,6 +2992,37 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border-radius: 4px;
   font-family: inherit;
   font-size: 0.85em;
+}
+
+/* The colours driver.js gives its own parts, from the shared ones. Its arrow
+   is a border with one side coloured: the one towards the bubble. */
+.tour-popover .driver-popover-progress-text {
+  color: var(--tour-progress);
+}
+
+.tour-popover .driver-popover-footer-btn {
+  background-color: var(--tour-bubble);
+  color: var(--tour-button-ink);
+}
+
+.tour-popover .driver-popover-footer-btn:is(:hover, :focus) {
+  background-color: var(--tour-button-hover);
+}
+
+.tour-popover .driver-popover-arrow-side-left {
+  border-left-color: var(--tour-bubble);
+}
+
+.tour-popover .driver-popover-arrow-side-right {
+  border-right-color: var(--tour-bubble);
+}
+
+.tour-popover .driver-popover-arrow-side-top {
+  border-top-color: var(--tour-bubble);
+}
+
+.tour-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--tour-bubble);
 }
 
 /* The footer's items never wrap: the bubble widens past its max-width
@@ -2973,7 +3077,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border-radius: 1px;
   box-shadow:
     0 0 0 8px var(--card),
-    0 0 0 100vmax rgb(0 0 0 / 0.7);
+    0 0 0 100vmax var(--tour-window-dim);
 }
 
 /* The due date's Clear button rises above its calendar, so the margin is
@@ -2982,7 +3086,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   box-shadow:
     0 0 0 8px var(--card),
     0 -10px 0 8px var(--card),
-    0 0 0 100vmax rgb(0 0 0 / 0.7);
+    0 0 0 100vmax var(--tour-window-dim);
 }
 
 /* On More tasks, while the tour adds and assigns the tasks, which change
@@ -3063,10 +3167,10 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   width: 1.5rem;
   height: 1.15rem;
   margin-bottom: 1px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--key-border);
   border-radius: 4px;
-  background: #f7f5ef;
-  box-shadow: 0 1px 0 #ccc;
+  background: var(--key);
+  box-shadow: 0 1px 0 var(--key-border);
 }
 
 .tour-popover .tour-key svg {

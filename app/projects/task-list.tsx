@@ -57,8 +57,8 @@ const dragType = "application/x-abodeo-task";
 
 const liftedLook: Keyframe = {
   zIndex: 1,
-  background: "#fff",
-  boxShadow: "0 4px 18px rgb(26 26 26 / 0.08)",
+  background: "var(--card)",
+  boxShadow: "0 4px 18px var(--shadow-lifted)",
 };
 
 // Up and Down move focus between the tasks' titles.
