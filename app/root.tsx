@@ -10,6 +10,7 @@ import {
 import type { Route } from "./+types/root";
 import { useSiteVisit } from "./account/use-site-visit";
 import { useUsageLabel } from "./account/use-usage-label";
+import { appearanceScript } from "./appearance";
 import { fadeTuningScript } from "./fade-tuning-panel";
 import { hasProjectsScript } from "./projects/project-storage";
 import { sizeTuningScript } from "./size-sliders";
@@ -17,14 +18,17 @@ import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    // hasProjectsScript marks this element before the app loads, which React
-    // would otherwise report as a hydration mismatch.
+    // appearanceScript and hasProjectsScript mark this element before the app
+    // loads, which React would otherwise report as a hydration mismatch.
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        {/* Applies the light or dark appearance the person chose from the
+            first frame. */}
+        <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
         {/* Apply values saved by the fade tuning panel and the size sliders
             before the page first appears. */}
         <script dangerouslySetInnerHTML={{ __html: fadeTuningScript }} />

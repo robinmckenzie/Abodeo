@@ -170,9 +170,9 @@ function buildCss(v: Values) {
   min-inline-size: 0;
   margin: 0;
   padding: 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
 }
 .tuning-panel legend {
   font-weight: 700;
@@ -205,10 +205,10 @@ function buildCss(v: Values) {
   justify-items: center;
   gap: 8px;
   padding: 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  background: var(--card);
+  box-shadow: 0 2px 8px var(--shadow-panel);
   font-size: 12px;
 }
 .size-sliders-row {
@@ -232,7 +232,7 @@ function buildCss(v: Values) {
   width: 64px;
 }
 .size-slider-shown {
-  color: #666;
+  color: var(--panel-note);
   font-size: 11px;
 }
 /* The 100% line runs behind the slider, so it shows on either side of
@@ -249,7 +249,7 @@ function buildCss(v: Values) {
   top: 50%;
   left: -6px;
   right: -6px;
-  border-top: 1px solid #1a1a1a;
+  border-top: 1px solid var(--ink);
   pointer-events: none;
 }
 .size-slider input {
@@ -359,7 +359,7 @@ function Graph({
       </figcaption>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        style={{ background: "#fff", border: "1px solid #ddd" }}
+        style={{ background: "#fff", border: "1px solid var(--panel-border)" }}
       >
         {ticks.map((s) => (
           <g key={s}>

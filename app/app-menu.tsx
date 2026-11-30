@@ -1,12 +1,14 @@
 // The common menu in the left-hand column of every screen (AD #61 Manage
 // People): the sign-in or account area, then a link to each of the app's
-// screens. Each is an ordinary link, so it works from the keyboard, and one
-// that leaves a screen with unsaved changes first lets that screen save them.
+// screens, then the choice of appearance. Each link is an ordinary one, so it
+// works from the keyboard, and one that leaves a screen with unsaved changes
+// first lets that screen save them.
 import { Link, useNavigate } from "react-router";
 
 import { demoAccountEmail } from "./account/account-api";
 import { AccountControl } from "./account/account-control";
 import type { Account } from "./account/use-account";
+import { AppearanceControl } from "./appearance-control";
 import {
   BinScreenIcon,
   PeopleIcon,
@@ -116,6 +118,7 @@ export function AppMenu({
           )}
         </ul>
       </nav>
+      <AppearanceControl />
     </>
   );
 }
