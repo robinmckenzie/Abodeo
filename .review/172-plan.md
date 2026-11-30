@@ -50,6 +50,60 @@ not load `app.css` and is in stage 3.
 
 Plan review skipped: the change is mechanical, with a check that covers all of it.
 
+## Stage 2: dark appearance with the control
+
+Every shared colour gets a dark value, and the person can choose light, dark or their device's.
+
+### Approach
+
+- Each shared colour that differs becomes `light-dark(<today's value>, <dark value>)` in `:root`, so
+  both values sit in one place and the browser follows the device's setting by itself, including a
+  change while the app is open, with no script. It reads `color-scheme`, which also turns the
+  browser's own controls and scroll bars dark.
+- `:root` keeps `color-scheme: light dark`. A choice is an attribute on `html`,
+  `data-appearance="light"` or `"dark"`, which sets `color-scheme` to that alone. No attribute means
+  same as my device.
+- The places that make the app light today go: `.app-layout`'s `color-scheme: light`, and the
+  error page's media query (its two colours become `light-dark()` too).
+- `app/appearance.ts`: the saved choice (local storage `abodeo-appearance`, absent for same as my
+  device), the head script that sets the attribute before the first paint (as `hasProjectsScript`
+  does), and the hook the control uses.
+- `app/appearance-control.tsx`: "Appearance", with Light, Dark and Device buttons, under the menu's
+  links in `AppMenu`, so it is on every screen with the menu and nowhere else (decision 4). Buttons,
+  not radio inputs in labels, so that the demo records one click and not two.
+
+### Dark colours
+
+- Start from the palette used for decision 8: warm near-black page, slightly lighter cards.
+- Month strips and their white lettering keep one value (decision 8).
+- Shadows and the dimming behind dialogs: black and stronger, so that they show.
+- The photo viewer's box has no colour of its own today (the browser's white). It gets shared
+  values equal to that, with dark ones.
+- Found while testing: placeholder text, the caption box and the account panel also get shared
+  values. Placeholders and the caption box had the browser's own colours (3.9 and 2.4 in dark), and
+  the panel was the colour of the page. Light values equal Chrome's and today's. Other browsers have
+  their own placeholder colours, which now become Chrome's.
+- Text meets requirement 11: checked by a script that measures every piece of text on each screen
+  against what is behind it, including hover and error states by their shared values.
+- The development-only panels are readable; their charts keep their white ground.
+
+### Not in this stage
+
+The logo, the Get Started image, the privacy page and the welcome fade (stage 3). Until then the
+logo shows its cream block on dark.
+
+### Validation
+
+- Build, typecheck, lint, tests. Tests for the saved choice, the head script and the control.
+- The built CSS as well as the dev server's, because the build rewrites `light-dark()`.
+- Headless Chrome: light screenshots against the stage 1 baseline, the same but for the control;
+  dark screenshots of every screen looked at; choose, reload and a new session; a device change
+  while open; the first frame after a load with a choice against the device's setting; the tour's
+  bubble and a dragged task's keyframe.
+
+Plan review skipped: no saved project data, server or API changes; the risk is in how it looks,
+which Robin judges.
+
 ## Found for later stages
 
 - Requirement 11 (contrast) conflicts with requirement 9 (light unchanged) where today's light
