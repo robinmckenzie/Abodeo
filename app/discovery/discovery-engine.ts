@@ -324,11 +324,11 @@ export function startDiscovery(fromChapter = 0) {
   window.location.assign("/dashboard");
 }
 
-export function leaveDiscovery() {
+export function leaveDiscovery(to = "/discover") {
   clearPractice();
   sessionStorage.removeItem(discoveryFlag);
   sessionStorage.removeItem(discoveryStateKey);
-  window.location.assign("/discover");
+  window.location.assign(to);
 }
 
 function clearPractice() {

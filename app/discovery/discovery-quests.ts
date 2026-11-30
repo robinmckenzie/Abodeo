@@ -399,7 +399,7 @@ export const levels = [
 
 // The level's place in the list, from 0.
 export function findLevel(xp: number) {
-  return levels.findLastIndex((level) => xp >= level.xp);
+  return levels.filter((level) => xp >= level.xp).length - 1;
 }
 
 // How thick the mist is in each chapter, and once all is learned.

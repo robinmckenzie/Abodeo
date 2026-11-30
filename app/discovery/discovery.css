@@ -1,0 +1,789 @@
+/* PROTOTYPE, throwaway. The discovery tutorial: fog over what is not yet
+   known, the mist at the page's edges, and everything drawn over the app. */
+html[data-discovery] {
+  --dock-room: 8.5rem;
+}
+
+/* ---- Fog ---- */
+
+/* A blur, not opacity: the form's arriving animation fills opacity. */
+html[data-discovery] :is(
+  .project-form .task-entry,
+  .project-form .assignee-list,
+  .project-form-main > label[for$="-notes"],
+  .project-form-main textarea[name="notes"],
+  .app-menu,
+  .screen-title .add-project,
+  .project-form-delete,
+  .due-date-picker,
+  .keyboard-shortcuts
+) {
+  transition: filter 1.8s ease-out;
+}
+
+html[data-discovery]:not([data-known~="add"]) .project-form .task-entry,
+html[data-discovery]:not([data-known~="people"]) .project-form .assignee-list,
+html[data-discovery]:not([data-known~="notes"])
+  .project-form-main > :is(label[for$="-notes"], textarea[name="notes"]),
+html[data-discovery]:not([data-known~="menu"]) .app-menu,
+html[data-discovery]:not([data-known~="create"])
+  :is(.screen-title .add-project, .project-form-delete),
+html[data-discovery]:not([data-known~="calendar"]) .due-date-picker,
+html[data-discovery]:not([data-known~="keys"]) .keyboard-shortcuts {
+  filter: blur(7px) grayscale(1) opacity(0.22);
+  pointer-events: none;
+  user-select: none;
+}
+
+html[data-discovery]:not([data-known~="menu"]) .app-menu,
+html[data-discovery]:not([data-known~="keys"]) .keyboard-shortcuts {
+  filter: blur(10px) grayscale(1) opacity(0.1);
+}
+
+html[data-discovery]:not([data-known~="move"])
+  .task
+  :is(.task-drag, .task-controls),
+html[data-discovery]:not([data-known~="people"]) .task .task-assignee {
+  visibility: hidden;
+}
+
+/* What a quest is about shows without hovering. */
+html[data-discovery][data-quest="move"]
+  .task:is(.task, :not(:hover))
+  :is(.task-drag, .task-controls) {
+  opacity: 1 !important;
+}
+
+/* Not in the prototype. */
+html[data-discovery] .app-layout :is(.account, .project-images, .project-appointments),
+html[data-discovery]
+  .keyboard-shortcuts
+  li:has(:is([aria-describedby$="-T"], [aria-describedby$="-M"])) {
+  display: none;
+}
+
+/* Room for the dock. */
+html[data-discovery] .project-window {
+  max-height: calc(100dvh - 1.5rem - var(--dock-room));
+  margin-top: max(
+    1.5rem,
+    calc((100dvh - var(--dock-room) - 40rem) / 2)
+  );
+  margin-bottom: auto;
+}
+
+html[data-discovery] .screen-panel {
+  padding-bottom: calc(var(--dock-room) + 1rem);
+}
+
+html[data-discovery] .floating-messages {
+  bottom: calc(var(--dock-room) + 0.5rem);
+}
+
+/* ---- Mist ---- */
+
+@property --mist {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+html[data-discovery] {
+  transition: --mist 2.6s ease-in-out;
+}
+
+.discovery-mist {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  opacity: var(--mist, 1);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 75% 70% at 50% 42%,
+    rgb(206 217 226 / 0) 35%,
+    rgb(196 209 220 / 0.6) 72%,
+    rgb(170 187 201 / 0.95) 100%
+  );
+}
+
+.discovery-mist i {
+  position: absolute;
+  width: 70vmax;
+  height: 40vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(238 243 247 / 0.95), rgb(221 230 237 / 0.5) 55%, transparent);
+  animation: discovery-drift 26s ease-in-out infinite alternate;
+}
+
+.discovery-mist i:nth-child(1) { left: -34vmax; top: 22%; }
+.discovery-mist i:nth-child(2) { right: -36vmax; top: -14%; animation-duration: 34s; animation-direction: alternate-reverse; }
+.discovery-mist i:nth-child(3) { left: 12%; bottom: -30vmax; animation-duration: 30s; }
+.discovery-mist i:nth-child(4) { right: -20vmax; bottom: -22vmax; animation-duration: 38s; animation-direction: alternate-reverse; }
+
+@keyframes discovery-drift {
+  from { transform: translate(-5vmax, 1vmax) scale(1); }
+  to { transform: translate(7vmax, -3vmax) scale(1.18); }
+}
+
+/* ---- The HUD ---- */
+
+.discovery-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  color: #1d2b3f;
+  color-scheme: light;
+  font-size: 1rem;
+  pointer-events: none;
+  text-align: left;
+}
+
+.discovery-hud button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.discovery-hud small {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.discovery-icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+
+/* The dock */
+.discovery-dock {
+  position: absolute;
+  left: calc(50% + var(--side-column) / 2);
+  bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: min(44rem, calc(100vw - var(--side-column) - 3rem));
+  min-height: 5.6rem;
+  padding: 0.7rem 1rem 0.7rem 8rem;
+  translate: -50% 0;
+  border-radius: 1.25rem;
+  background: linear-gradient(170deg, #26374f, #182435);
+  box-shadow:
+    0 14px 40px rgb(20 30 45 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+  color: #f7f3e8;
+  pointer-events: auto;
+  animation: discovery-rise 0.9s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+.project-window > .discovery-hud .discovery-dock {
+  animation: none;
+}
+
+@keyframes discovery-rise {
+  from { transform: translateY(9rem); }
+}
+
+.discovery-medal {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.5rem;
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: 50%;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+
+.discovery-medal .discovery-house {
+  width: 100%;
+  height: 100%;
+}
+
+.discovery-level {
+  position: absolute;
+  right: -0.1rem;
+  bottom: -0.1rem;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 2px solid #182435;
+  border-radius: 50%;
+  background: #f6c445;
+  color: #1d2b3f;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.discovery-dock-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.discovery-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  color: #c6d1de;
+  white-space: nowrap;
+}
+
+.discovery-level-name {
+  font-weight: 700;
+  color: #f6c445;
+}
+
+.discovery-xp-bar {
+  flex: 1;
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.discovery-xp-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, #74b6ec, #9bd451);
+  transition: width 0.9s cubic-bezier(0.3, 1.3, 0.5, 1) 1.1s;
+}
+
+.discovery-xp {
+  font-variant-numeric: tabular-nums;
+}
+
+.discovery-quest {
+  margin-top: 0.4rem;
+  animation: discovery-quest-in 0.6s ease-out backwards;
+}
+
+.discovery-quest small {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #8fa3b9;
+}
+
+.discovery-quest p {
+  margin: 0.1rem 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.discovery-quest.is-done :is(p, small) {
+  color: #b9e57d;
+}
+
+.discovery-quest.is-done small {
+  gap: 0.35rem;
+}
+
+@keyframes discovery-quest-in {
+  from { opacity: 0; transform: translateY(0.6rem); }
+}
+
+.discovery-pips {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.discovery-pips i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.discovery-pips i.is-learned { background: #9bd451; }
+.discovery-pips i.is-current { background: #f6c445; box-shadow: 0 0 0 2px rgb(246 196 69 / 0.3); }
+
+.discovery-boss {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.discovery-boss i {
+  flex: 1;
+  max-width: 5rem;
+  height: 0.4rem;
+  border-radius: 1rem;
+  background: #d9583b;
+  transition: background 0.4s;
+}
+
+.discovery-boss i.is-done { background: #9bd451; }
+
+.discovery-dock-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.discovery-show-me,
+.discovery-round {
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  transition: background 0.2s;
+}
+
+.discovery-show-me {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.875rem !important;
+  white-space: nowrap;
+}
+
+.discovery-round {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+}
+
+.discovery-dock button:hover:not(:disabled) { background: rgb(255 255 255 / 0.2); }
+.discovery-dock button:disabled { opacity: 0.35; cursor: default; }
+.discovery-hud button:focus-visible { outline: 2px solid #f6c445; outline-offset: 2px; }
+
+/* The house */
+.discovery-house { display: block; border-radius: 50%; }
+.discovery-house-sky { fill: #74b6ec; transition: fill 2s; }
+.discovery-house-hill { fill: #8fbf57; transition: fill 2s; }
+.discovery-house[data-level="0"] .discovery-house-sky { fill: #c3ced8; }
+.discovery-house[data-level="1"] .discovery-house-sky { fill: #abc6dc; }
+.discovery-house[data-level="2"] .discovery-house-sky { fill: #90c0e6; }
+.discovery-house:is([data-level="0"], [data-level="1"]) .discovery-house-hill { fill: #b9c5a0; }
+.discovery-house-rim { stroke: #fff; stroke-width: 6; }
+.discovery-medal .discovery-house-rim { stroke: #f7f3e8; }
+
+.discovery-house-part {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: discovery-build 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+@keyframes discovery-build {
+  from { transform: scale(0.6) translateY(-30%); opacity: 0; }
+}
+
+.discovery-house-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: discovery-smoke 3s ease-out infinite backwards;
+}
+
+@keyframes discovery-smoke {
+  from { transform: none; opacity: 0.75; }
+  to { transform: translate(12px, -38px) scale(2); opacity: 0; }
+}
+
+.discovery-house-cloud { animation: discovery-cloud 14s ease-in-out infinite alternate; }
+@keyframes discovery-cloud { to { transform: translateX(30px); } }
+
+/* The beacon */
+.discovery-ring,
+.discovery-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.discovery-ring[hidden],
+.discovery-tip[hidden] { display: none; }
+
+.discovery-ring {
+  border: 2.5px solid #f0a81c;
+  border-radius: 12px;
+}
+
+.discovery-ring::before,
+.discovery-ring::after {
+  content: "";
+  position: absolute;
+  inset: -2.5px;
+  border: 2.5px solid #f0a81c;
+  border-radius: 12px;
+  animation: discovery-pulse 1.8s ease-out infinite;
+}
+
+.discovery-ring::after { animation-delay: 0.9s; }
+
+@keyframes discovery-pulse {
+  from { inset: -2.5px; opacity: 0.8; }
+  to { inset: -16px; opacity: 0; border-radius: 22px; }
+}
+
+.discovery-tip {
+  max-width: 17rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.7rem;
+  background: #f6c445;
+  box-shadow: 0 6px 20px rgb(60 40 0 / 0.25);
+  color: #1d2b3f;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.discovery-tip::after {
+  content: "";
+  position: absolute;
+  left: var(--arrow, 50%);
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.discovery-tip.is-below::after { top: -5px; bottom: auto; }
+
+/* Floating XP */
+.discovery-floats { position: absolute; inset: 0; overflow: hidden; }
+
+.discovery-floats > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.discovery-floats > i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.discovery-floats > b {
+  color: #2f7d32;
+  font-size: 1.5rem;
+  font-weight: 800;
+  white-space: nowrap;
+  -webkit-text-stroke: 5px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.25));
+}
+
+.discovery-floats > b.is-secret { color: #b97a08; }
+
+/* Toasts */
+.discovery-toasts {
+  position: absolute;
+  top: 1rem;
+  right: 1.5rem;
+  display: grid;
+  justify-items: end;
+  gap: 0.6rem;
+}
+
+.discovery-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  max-width: 21rem;
+  padding: 0.65rem 1.1rem 0.65rem 0.75rem;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(20 30 45 / 0.22);
+  animation: discovery-toast-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+.discovery-toast > .discovery-icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0.45rem;
+  border-radius: 50%;
+  background: #7cb034;
+  color: #fff;
+}
+
+.discovery-toast small { color: #2f7d32; }
+.discovery-toast strong { display: block; line-height: 1.3; }
+.discovery-toast div > span { display: block; font-size: 0.8125rem; line-height: 1.35; color: #55606f; }
+
+.discovery-toast.is-secret {
+  background: linear-gradient(120deg, #2a2142, #4a3570);
+  color: #fff;
+}
+
+.discovery-toast.is-secret > .discovery-icon { background: #f6c445; color: #4a3570; }
+.discovery-toast.is-secret small { color: #f6c445; }
+.discovery-toast.is-secret div > span { color: #d8cdec; }
+
+@keyframes discovery-toast-in {
+  from { transform: translateX(3rem); opacity: 0; }
+}
+
+/* Banners */
+.discovery-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+  text-align: center;
+  animation: discovery-banner 2.6s ease both;
+}
+
+.discovery-banner p {
+  position: relative;
+  margin: 0;
+  padding: 0.7rem 2.4rem 0.8rem;
+  border-radius: 1rem;
+  background: #1d2b3f;
+  box-shadow: 0 12px 40px rgb(20 30 45 / 0.4);
+  color: #fff;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.discovery-banner small { margin-bottom: 0.2rem; color: #f6c445; font-size: 0.8125rem; }
+
+.discovery-banner .discovery-house {
+  position: relative;
+  width: 13rem;
+  height: 13rem;
+  margin-bottom: -1.1rem;
+  filter: drop-shadow(0 10px 26px rgb(20 30 45 / 0.35));
+}
+
+.discovery-banner-rays {
+  position: absolute;
+  top: -6rem;
+  width: 25rem;
+  height: 25rem;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(246 196 69 / 0.75) 0 10deg, transparent 10deg 24deg);
+  mask: radial-gradient(closest-side, #000 30%, transparent);
+  animation: discovery-spin 16s linear infinite;
+}
+
+.discovery-banner.is-chapter { animation-duration: 2.4s; }
+.discovery-banner.is-chapter p { background: rgb(47 125 50 / 0.96); }
+
+@keyframes discovery-banner {
+  0% { opacity: 0; transform: scale(0.7); }
+  12% { opacity: 1; transform: scale(1.05); }
+  18%, 86% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-1rem); }
+}
+
+@keyframes discovery-spin { to { transform: rotate(1turn); } }
+
+/* The Journal */
+.discovery-journal {
+  position: absolute;
+  inset: 1.25rem 1.25rem calc(var(--dock-room) - 0.25rem) auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(50rem, calc(100vw - 2.5rem));
+  border-radius: 1.1rem;
+  background: #fbf6e8;
+  box-shadow: 0 18px 60px rgb(20 30 45 / 0.4);
+  pointer-events: auto;
+  animation: discovery-toast-in 0.35s ease-out backwards;
+}
+
+.discovery-journal > header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1rem 1.5rem 0.75rem;
+  border-bottom: 1px solid #e6dcc2;
+}
+
+.discovery-journal h2 { margin: 0; font-size: 1.375rem; }
+.discovery-journal header p { flex: 1; margin: 0; color: #6b665c; font-size: 0.875rem; }
+.discovery-journal header button { border: 0; background: none; font-size: 1.6rem; line-height: 1; }
+
+.discovery-journal-pages {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5rem;
+  min-height: 0;
+  padding: 0.25rem 1.5rem 1rem;
+  overflow-y: auto;
+}
+
+.discovery-journal h3 {
+  margin: 1rem 0 0.4rem;
+  color: #2f7d32;
+  font-size: 0.8125rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.discovery-journal :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
+.discovery-journal ul li { display: flex; gap: 0.6rem; padding: 0.25rem 0; color: #8a8478; line-height: 1.35; }
+.discovery-journal ul li.is-learned { color: #1d2b3f; }
+.discovery-journal li div > span { display: block; font-size: 0.8125rem; color: #6b665c; }
+
+.discovery-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px dashed #cfc3a3;
+  border-radius: 50%;
+  font-size: 0.75rem;
+}
+
+.is-learned > .discovery-mark { border: 0; background: #7cb034; color: #fff; }
+.is-secret > .discovery-mark { background: #f6c445; color: #4a3570; }
+
+.discovery-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.discovery-levels li { text-align: center; font-size: 0.75rem; color: #6b665c; }
+.discovery-levels .discovery-house { width: 4.4rem; height: 4.4rem; margin: 0 auto 0.2rem; }
+.discovery-levels li:not(.is-reached) .discovery-house { filter: brightness(0) opacity(0.14); }
+.discovery-levels .discovery-house * { animation: none; }
+
+.discovery-journal > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  padding: 0.7rem 1.5rem;
+  border-top: 1px solid #e6dcc2;
+  color: #8a8478;
+  font-size: 0.75rem;
+}
+
+.discovery-journal > footer button {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid #d9cda9;
+  border-radius: 999px;
+  background: none;
+}
+
+.discovery-journal > footer button:hover { background: #f1e8cf; }
+
+/* The ending */
+.discovery-ending-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(29 43 63 / 0.45);
+  pointer-events: auto;
+  animation: discovery-fade 0.8s backwards;
+}
+
+@keyframes discovery-fade { from { opacity: 0; } }
+
+.discovery-ending {
+  display: grid;
+  justify-items: center;
+  width: min(34rem, calc(100vw - 2rem));
+  margin-top: 5rem;
+  padding: 0 2rem 2rem;
+  border-radius: 1.5rem;
+  background: #fffdf6;
+  box-shadow: 0 24px 80px rgb(10 20 35 / 0.45);
+  text-align: center;
+  animation: discovery-banner-in 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+@keyframes discovery-banner-in { from { transform: translateY(3rem) scale(0.92); opacity: 0; } }
+
+.discovery-ending .discovery-house {
+  width: 13rem;
+  height: 13rem;
+  margin-top: -6.5rem;
+  filter: drop-shadow(0 10px 24px rgb(20 30 45 / 0.3));
+}
+
+.discovery-ending small { margin-top: 0.9rem; color: #2f7d32; }
+.discovery-ending h2 { margin: 0.1rem 0 0.3rem; font-size: 2.25rem; line-height: 1.2; }
+.discovery-ending p { margin: 0; max-width: 24rem; color: #55606f; }
+
+.discovery-ending dl {
+  display: flex;
+  justify-content: center;
+  gap: 1.75rem;
+  margin: 1.4rem 0;
+}
+
+.discovery-ending dl div { display: flex; flex-direction: column-reverse; }
+.discovery-ending dt { font-size: 0.8125rem; color: #6b665c; }
+.discovery-ending dd { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.1; }
+.discovery-ending dd i { font-size: 1rem; font-style: normal; font-weight: 500; color: #8a8478; }
+.discovery-ending .discovery-ending-more { margin-bottom: 1.4rem; font-size: 0.9375rem; color: #8a5a00; }
+.discovery-ending-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+
+/* The start page */
+body:has(.discovery-start) { background: #dfe8ee; }
+
+.discovery-start {
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #1d2b3f;
+  transition: opacity 0.9s ease-in, filter 0.9s ease-in;
+}
+
+.discovery-start.is-leaving { opacity: 0; filter: blur(14px); }
+
+.discovery-start-words {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.discovery-start .discovery-house {
+  width: min(20rem, 38vh);
+  height: auto;
+  filter: blur(9px) grayscale(0.75) opacity(0.5);
+  animation: discovery-breathe 7s ease-in-out infinite alternate;
+}
+
+@keyframes discovery-breathe {
+  from { filter: blur(12px) grayscale(0.9) opacity(0.32); }
+  to { filter: blur(6px) grayscale(0.5) opacity(0.62); }
+}
+
+.discovery-start h1 { margin: 0.5rem 0 0; font-size: clamp(1.75rem, 4vw, 2.6rem); line-height: 1.15; }
+.discovery-start p { margin: 0 0 1.25rem; font-size: 1.125rem; color: #46566a; }
+.discovery-start .button-main { --pad-y: 0.7rem; --pad-x: 2.6rem; background: #2f7d32; color: #fff; font-size: 1.125rem; }
+.discovery-start .button-main:hover { background: #266a29; }
+.discovery-start a { margin-top: 0.75rem; color: #5b6b7f; font-size: 0.875rem; }
+
+@media (max-width: 50rem) {
+  .discovery-dock {
+    left: 50%;
+    bottom: 0.5rem;
+    width: calc(100vw - 1rem);
+    padding-left: 6rem;
+    flex-wrap: wrap;
+  }
+
+  .discovery-medal { width: 4.8rem; height: 4.8rem; }
+  .discovery-level-name { display: none; }
+  .discovery-journal-pages { grid-template-columns: 1fr; gap: 0; }
+}
