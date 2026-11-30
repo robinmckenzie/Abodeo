@@ -544,7 +544,7 @@ html[data-discovery] {
 /* Banners */
 .discovery-banner {
   position: absolute;
-  left: 50%;
+  left: calc(50% + var(--side-column) / 2);
   top: 40%;
   display: grid;
   justify-items: center;
@@ -801,7 +801,7 @@ body:has(.discovery-start) { background: #dfe8ee; }
     flex-wrap: wrap;
   }
 
-  .discovery-toasts { left: 50%; }
+  :is(.discovery-toasts, .discovery-banner) { left: 50%; }
   .discovery-medal { width: 4.8rem; height: 4.8rem; }
   .discovery-level-name { display: none; }
   .discovery-journal-pages { grid-template-columns: 1fr; gap: 0; }

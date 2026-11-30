@@ -86,13 +86,14 @@ Fog, in CSS, by absence of a token from `data-known`:
 
 ## Status
 
-30 November 2026, end of the second session (stopped at Robin's request, context 155k). About 80% done. Worktree clean, all committed locally.
+30 November 2026, end of the second session (stopped at Robin's request). About 90% done, all committed locally. `tsc` and ESLint clean.
 
-- Every file in the build plan is written. `tsc` is clean after the last edits. ESLint was clean before the last HUD edit, and was not run again.
+- Every file in the build plan is written.
 - Differences from the plan: toasts sit above the dock, not at the top right, where they covered the form's Close. Beacon tips sit beside a target in a form, not above, where they covered tasks. The mist also tints the project window. The scroll bar gutter is turned off. The dock has a fixed minimum height.
-- Played in headless Chrome: start page, and quests open, tick, close, add and rename, with the Esc secret and the level-up, all learned and looking good. Those screenshots were before the changes in the line above, so none of those changes has been seen yet.
-- Not yet played: learning move (the run reached that quest, then stopped on a quoting mistake in its script, since fixed and not re-run), assign, people, person, create, due, boss, the ending, the Journal, the other seven secrets, Show me on each, in-place presentation (E), jumping to a chapter, Start again, Leave, whether the real data is left alone, and the console errors.
-- `play/run.mjs` drives all twelve quests with real mouse events: `node app/discovery/play/run.mjs <folder for screenshots>`. It expects the app on port 5190 and prints each step, then the console errors. It also writes fake `abodeo-project:real` and `abodeo-people` values and prints them at the end: both should say "untouched".
-- The dev server was stopped. Run it from PowerShell: `npm run dev -- --port 5190`.
+- `node app/discovery/play/run.mjs <folder for screenshots>` plays all twelve quests with real mouse events, at 1440 by 900 on port 5190. Last run: all twelve learned, no console errors or warnings, fake real data "untouched", 285 XP. It also met the Esc (escape) and three quick ticks (swift) secrets.
+- Chapters 1 and 2 are finished: their screenshots were looked at and are good. One change since, not seen: the level and chapter banners are now centred on the content, like the dock.
+- Chapters 3 and 4, the ending and the Journal work by script, but nobody has looked at their screenshots (c1 to f1). Start there.
+- Not played: the other six secrets (armful, undo, notes, switch, undate, logo), dragging a task, in-place presentation (E), jumping to a chapter, Start again, Leave, other window sizes, and letting hints appear by themselves.
+- Dev server: from PowerShell, `npm run dev -- --port 5190`. It may still be running from this session. Check first.
 
-Next: re-run, look at the screenshots, fix, play what the script does not cover, then leave a dev server running and give Robin the `/discover` link.
+Next: look at chapters 3 and 4, the ending and the Journal, fix, play what the script does not cover, then leave a dev server running and give Robin the `/discover` link.
