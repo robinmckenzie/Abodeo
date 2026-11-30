@@ -86,14 +86,11 @@ Fog, in CSS, by absence of a token from `data-known`:
 
 ## Status
 
-30 November 2026, end of the second session (stopped at Robin's request). About 90% done, all committed locally. `tsc` and ESLint clean.
+30 November 2026, end of the third session. Finished: all of it has been played and looked at, and committed locally. `tsc` and ESLint clean. Nothing pushed, no pull request.
 
-- Every file in the build plan is written.
-- Differences from the plan: toasts sit above the dock, not at the top right, where they covered the form's Close. Beacon tips sit beside a target in a form, not above, where they covered tasks. The mist also tints the project window. The scroll bar gutter is turned off. The dock has a fixed minimum height.
-- `node app/discovery/play/run.mjs <folder for screenshots>` plays all twelve quests with real mouse events, at 1440 by 900 on port 5190. Last run: all twelve learned, no console errors or warnings, fake real data "untouched", 285 XP. It also met the Esc (escape) and three quick ticks (swift) secrets.
-- Chapters 1 and 2 are finished: their screenshots were looked at and are good. One change since, not seen: the level and chapter banners are now centred on the content, like the dock.
-- Chapters 3 and 4, the ending and the Journal work by script, but nobody has looked at their screenshots (c1 to f1). Start there.
-- Not played: the other six secrets (armful, undo, notes, switch, undate, logo), dragging a task, in-place presentation (E), jumping to a chapter, Start again, Leave, other window sizes, and letting hints appear by themselves.
-- Dev server: from PowerShell, `npm run dev -- --port 5190`. It may still be running from this session. Check first.
+- Three scripts in `app/discovery/play/`, each run with `node <script> <absolute folder for screenshots>` against port 5190: `run.mjs` (all twelve quests), `extras.mjs` (hints by themselves, the other secrets, dragging, in place, jumping, leaving) and `sizes.mjs` (1920, 1280, 1024 and 390 wide). All pass with no console errors. Start again, Leave from the ending, the link to skip, level 6 and the ending with everything found were also checked.
+- Differences from the plan: toasts sit above the dock, not at the top right, where they covered the form's Close, and higher while the app shows a message of its own. A beacon target can say which side its tip goes; otherwise it sits beside a target in a form, and above elsewhere. The beacon scrolls its target into view. The mist also tints the project window. The scroll bar gutter is turned off.
+- Fixed this session: the ending's main button had invisible text; a jump or restart could record skills the player had not done, before the page loaded again; in a short window the form opened scrolled past Close; at 1024 wide it scrolled sideways; the dock was squashed on a phone.
+- Known and left: on a phone the app's own project form is too narrow to play in, with or without the tutorial. Deleting "Guests at noon" during its quest leaves nothing to finish.
 
-Next: look at chapters 3 and 4, the ending and the Journal, fix, play what the script does not cover, then leave a dev server running and give Robin the `/discover` link.
+Next: Robin plays it and says whether the idea works. Dev server: from PowerShell, `npm run dev -- --port 5190`, then open `/discover`.

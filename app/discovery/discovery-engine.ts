@@ -70,6 +70,9 @@ const listeners = new Set<() => void>();
 const momentListeners = new Set<(moment: Moment) => void>();
 let hintTimer: ReturnType<typeof setTimeout> | undefined;
 let nextTimer: ReturnType<typeof setTimeout> | undefined;
+// The page is about to load again, with other practice data, which is not the
+// player's doing.
+let isLeaving = false;
 
 export function readDiscovery(): DiscoveryState | null {
   if (!state && isDiscovering()) {
@@ -101,7 +104,7 @@ function emit(moment: Moment) {
 }
 
 function change(changes: Partial<DiscoveryState>) {
-  if (!state) return;
+  if (!state || isLeaving) return;
   state = { ...state, ...changes };
   sessionStorage.setItem(discoveryStateKey, JSON.stringify(state));
   showOnPage();
@@ -168,7 +171,7 @@ export function showHint() {
 }
 
 function onWorldEvent(event: WorldEvent) {
-  if (!state) return;
+  if (!state || isLeaving) return;
   if (secrets.some(({ id }) => id === event)) {
     findSecret(event as SecretEvent);
     return;
@@ -274,6 +277,7 @@ function makeTask(title: string, isDone = false): Task {
 // practice data is written directly, as the app's own code for it may be
 // using the real data until the page has loaded again.
 export function startDiscovery(fromChapter = 0) {
+  isLeaving = true;
   clearPractice();
   const earlier = chapters.slice(0, fromChapter).flatMap(({ quests }) => quests);
   const now = new Date().toISOString();
@@ -325,6 +329,7 @@ export function startDiscovery(fromChapter = 0) {
 }
 
 export function leaveDiscovery(to = "/discover") {
+  isLeaving = true;
   clearPractice();
   sessionStorage.removeItem(discoveryFlag);
   sessionStorage.removeItem(discoveryStateKey);

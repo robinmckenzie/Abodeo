@@ -25,6 +25,7 @@ import {
 } from "./discovery-engine";
 import { DiscoveryHouse } from "./discovery-house";
 import {
+  type BeaconSide,
   chapters,
   findChapterIndex,
   findLevel,
@@ -75,6 +76,9 @@ function useHudContainer() {
       const dialogs = document.querySelectorAll("dialog:modal");
       const parent = dialogs[dialogs.length - 1] ?? document.body;
       if (container.parentNode === parent) return;
+      // The dock makes the window shorter, and focus on its form then scrolls
+      // Close out of sight.
+      if (parent !== document.body) parent.scrollTop = 0;
       const mover = parent as Element & {
         moveBefore?: (node: Node, before: Node | null) => void;
       };
@@ -503,6 +507,7 @@ function Beacon({
     if (!isShown || !questId) return;
     const quest = findQuest(questId);
     let frame = 0;
+    let lastTarget: Element | null = null;
     const follow = () => {
       frame = requestAnimationFrame(follow);
       const ring = ringRef.current;
@@ -510,15 +515,21 @@ function Beacon({
       if (!ring || !tip) return;
       let target: Element | null = null;
       let how = "";
+      let chosenSide: BeaconSide | undefined;
       for (const candidate of quest.targets) {
         target = candidate.find();
         if (target) {
           how = candidate.how;
+          chosenSide = candidate.side;
           break;
         }
       }
       ring.hidden = tip.hidden = !target;
       if (!target) return;
+      if (target !== lastTarget) {
+        lastTarget = target;
+        target.scrollIntoView({ block: "nearest" });
+      }
       const box = target.getBoundingClientRect();
       const room = 6;
       ring.style.transform = `translate(${box.left - room}px, ${box.top - room}px)`;
@@ -530,13 +541,15 @@ function Beacon({
       // Beside what is in a form, so as not to cover what is around it.
       const isInForm = !!target.closest(".project-form");
       const side =
-        isInForm && box.left - width - 24 > 8
+        chosenSide ??
+        (isInForm && box.left - width - 24 > 8
           ? "left"
           : isInForm && box.right + width + 24 < window.innerWidth - 8
             ? "right"
             : box.top - height - 22 > 8
               ? "above"
-              : "below";
+              : "below");
+      const middle = box.left + Math.min(box.width, 720) / 2;
       const isBeside = side === "left" || side === "right";
       const x = isBeside
         ? side === "left"
@@ -546,7 +559,11 @@ function Beacon({
             12,
             Math.min(
               window.innerWidth - width - 12,
-              box.left + Math.min(box.width, 360) / 2 - width / 2,
+              // Starting level with a small target in a list, so as to cover
+              // less of the row it is in.
+              chosenSide === "below" && box.width < 200
+                ? box.left - 6
+                : middle - width / 2,
             ),
           );
       const y = isBeside
@@ -562,7 +579,7 @@ function Beacon({
       }
       tip.style.setProperty(
         "--arrow",
-        `${Math.max(14, Math.min(width - 14, box.left + Math.min(box.width, 360) / 2 - x))}px`,
+        `${Math.max(14, Math.min(width - 14, middle - x))}px`,
       );
     };
     follow();

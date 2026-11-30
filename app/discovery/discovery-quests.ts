@@ -25,7 +25,14 @@ export type SecretEvent =
   | "logo";
 
 // The first target found on the page is pointed at.
-export type BeaconTarget = { find: () => Element | null; how: string };
+export type BeaconSide = "left" | "right" | "above" | "below";
+
+// Without a side, the beacon chooses one.
+export type BeaconTarget = {
+  find: () => Element | null;
+  how: string;
+  side?: BeaconSide;
+};
 
 export type Quest = {
   id: SkillEvent;
@@ -62,8 +69,12 @@ function findVisible(selector: string) {
 
 const openForm = ":is(.project-window, .project-bar.is-expanded)";
 
-function at(selector: string, how: string): BeaconTarget {
-  return { find: () => findVisible(selector), how };
+function at(
+  selector: string,
+  how: string,
+  side?: BeaconSide,
+): BeaconTarget {
+  return { find: () => findVisible(selector), how, side };
 }
 
 // The task whose title holds the given text, or else the first.
@@ -71,11 +82,11 @@ function atTask(
   text: string,
   part: string,
   how: string,
-  from = `${openForm} .task`,
+  side?: BeaconSide,
 ): BeaconTarget {
   return {
     find: () => {
-      const tasks = [...document.querySelectorAll(from)].filter(isVisible);
+      const tasks = [...document.querySelectorAll(`${openForm} .task`)].filter(isVisible);
       const task =
         tasks.find((task) =>
           (task.textContent ?? "").toLowerCase().includes(text),
@@ -83,6 +94,7 @@ function atTask(
       return task?.querySelector(part) ?? null;
     },
     how,
+    side,
   };
 }
 
@@ -93,6 +105,7 @@ function atProject(how: string): BeaconTarget {
 const atDashboard = at(
   '.app-menu a[href="/dashboard"]',
   "Go back to your projects",
+  "right",
 );
 const closeSelector = `${openForm} :is(.project-form-close, .project-bar-collapse)`;
 
@@ -213,7 +226,7 @@ export const chapters: Chapter[] = [
         reveals: ["people"],
         targets: [
           at(`${openForm} .task-assignee-list`, "Choose Priya"),
-          atTask("squeak", ".task-assignee", "See who could do this one"),
+          atTask("squeak", ".task-assignee", "See who could do this one", "below"),
           atProject("Open this first"),
         ],
       },
@@ -226,7 +239,11 @@ export const chapters: Chapter[] = [
         reveals: ["menu"],
         targets: [
           atClose(),
-          at('.app-menu a[href="/people"]', "There is another room through here"),
+          at(
+            '.app-menu a[href="/people"]',
+            "There is another room through here",
+            "right",
+          ),
         ],
       },
       {
@@ -242,7 +259,7 @@ export const chapters: Chapter[] = [
             "Type a name, then press Enter",
           ),
           atClose(),
-          at('.app-menu a[href="/people"]', "Back to the household"),
+          at('.app-menu a[href="/people"]', "Back to the household", "right"),
         ],
       },
     ],
@@ -265,8 +282,9 @@ export const chapters: Chapter[] = [
               return findTitleField()?.value.trim() ? null : findTitleField();
             },
             how: "Give it a name",
+            side: "below",
           },
-          at(`${openForm} [type="submit"]`, "Now make it real"),
+          at(`${openForm} [type="submit"]`, "Now make it real", "above"),
           atClose(),
           at(".add-project", "Start something new"),
           atDashboard,
@@ -288,7 +306,7 @@ export const chapters: Chapter[] = [
       {
         id: "boss",
         skill: "Seeing it through",
-        lead: "Guests at noon! Three jobs have just landed. Finish them all.",
+        lead: "Guests at noon! Finish all three jobs.",
         learnt: "Finish every task, and the project is done.",
         xp: 50,
         reveals: [],

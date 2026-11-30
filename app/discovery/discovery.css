@@ -66,6 +66,9 @@ html[data-discovery]
 
 /* Room for the dock. */
 html[data-discovery] .project-window {
+  /* Shorter, so it may scroll, which takes width from a form that just fits. */
+  overflow-x: hidden;
+  scrollbar-width: thin;
   max-height: calc(100dvh - 1.5rem - var(--dock-room));
   margin-top: max(
     1.5rem,
@@ -82,11 +85,17 @@ html[data-discovery] .project-window {
     var(--card);
 }
 
+/* What the beacon points at is kept clear of the dock. */
+html[data-discovery] {
+  scroll-padding-bottom: calc(var(--dock-room) + 1rem);
+}
+
 html[data-discovery] .screen-panel {
   padding-bottom: calc(var(--dock-room) + 1rem);
 }
 
 html[data-discovery] .floating-messages {
+  translate: calc(var(--side-column) / 2) 0;
   bottom: calc(var(--dock-room) + 0.5rem);
 }
 
@@ -151,9 +160,10 @@ html[data-discovery] {
 
 .discovery-hud button {
   font: inherit;
-  color: inherit;
   cursor: pointer;
 }
+
+.discovery-hud button:where(:not(.button-main)) { color: inherit; }
 
 .discovery-hud small {
   display: block;
@@ -406,6 +416,7 @@ html[data-discovery] {
   position: absolute;
   top: 0;
   left: 0;
+  z-index: 1;
 }
 
 .discovery-ring[hidden],
@@ -501,6 +512,11 @@ html[data-discovery] {
   justify-items: center;
   translate: -50% 0;
   gap: 0.6rem;
+}
+
+/* The app's own messages sit just above the dock. */
+html:has(.floating-message) .discovery-toasts {
+  bottom: calc(var(--dock-room) + 4rem);
 }
 
 .discovery-toast {
@@ -799,9 +815,15 @@ body:has(.discovery-start) { background: #dfe8ee; }
     width: calc(100vw - 1rem);
     padding-left: 6rem;
     flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
   }
 
+  .discovery-dock-body { flex: 1 0 100%; }
+  .discovery-ending { padding: 0 1rem 1.25rem; box-sizing: border-box; }
+  .discovery-ending dl { gap: 0.9rem; }
+
   :is(.discovery-toasts, .discovery-banner) { left: 50%; }
+  html[data-discovery] .floating-messages { translate: none; }
   .discovery-medal { width: 4.8rem; height: 4.8rem; }
   .discovery-level-name { display: none; }
   .discovery-journal-pages { grid-template-columns: 1fr; gap: 0; }
