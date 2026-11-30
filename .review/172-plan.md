@@ -147,6 +147,11 @@ Robin asked for it on PR 186.
 - Validation: build, typecheck, lint, tests; built app in Chrome, frames of the fade on Projects,
   People and Bin, two quick presses, reduced motion, and the screen fade as before.
 
+Then, in tweak mode, Robin replaced the fade with a soft-edged wipe. The old picture stays still and the
+new one, on top, is uncovered by a moving mask over 0.5 seconds: dark from left to right, light from
+right to left, by two more variables beside `--in-light`. The rest is as above, with the class and
+names saying wipe.
+
 ## Found for later stages
 
 - Requirement 11 (contrast) conflicts with requirement 9 (light unchanged) where today's light

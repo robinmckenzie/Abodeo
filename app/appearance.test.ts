@@ -47,15 +47,15 @@ describe("appearance", () => {
     expect(readMark()).toBeNull();
   });
 
-  describe("where the browser can fade", () => {
+  describe("where the browser can wipe", () => {
     const root = document.documentElement;
-    let fades: { apply: () => void; finish: () => void }[] = [];
+    let wipes: { apply: () => void; finish: () => void }[] = [];
 
     beforeEach(() => {
-      fades = [];
+      wipes = [];
       document.startViewTransition = ((apply: () => void) => {
         const finished = new Promise<void>((finish) => {
-          fades.push({ apply, finish });
+          wipes.push({ apply, finish });
         });
         return { ready: Promise.reject(new Error("skipped")), finished };
       }) as unknown as typeof document.startViewTransition;
@@ -66,21 +66,21 @@ describe("appearance", () => {
       root.className = "";
     });
 
-    it("saves the choice at once and applies it in the fade", () => {
+    it("saves the choice at once and applies it in the wipe", () => {
       chooseAppearance("dark");
       expect(localStorage.getItem(appearanceStorageKey)).toBe("dark");
       expect(readMark()).toBeNull();
-      fades[0].apply();
+      wipes[0].apply();
       expect(readMark()).toBe("dark");
     });
 
-    it("marks the root until the last fade ends", async () => {
+    it("marks the root until the last wipe ends", async () => {
       chooseAppearance("dark");
       chooseAppearance("light");
-      fades[0].finish();
+      wipes[0].finish();
       await new Promise((resolve) => setTimeout(resolve));
-      expect(root.className).toBe("is-fading-appearance");
-      fades[1].finish();
+      expect(root.className).toBe("is-wiping-appearance");
+      wipes[1].finish();
       await new Promise((resolve) => setTimeout(resolve));
       expect(root.className).toBe("");
     });

@@ -153,12 +153,15 @@
   color-scheme: dark;
 }
 
-/* What color-scheme cannot switch: which logo shows, and the trim that hides
-   the white rim of the Get Started image on a dark page. */
+/* What color-scheme cannot switch: which logo shows, the trim that hides the
+   white rim of the Get Started image on a dark page, and which way the wipe
+   between the appearances goes. */
 :root {
   --in-light: block;
   --in-dark: none;
   --get-started-trim: none;
+  --wipe-to: to left;
+  --wipe-direction: reverse;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -166,6 +169,8 @@
     --in-light: none;
     --in-dark: block;
     --get-started-trim: inset(2.6% 0.9% round 4px);
+    --wipe-to: to right;
+    --wipe-direction: normal;
   }
 }
 
@@ -173,6 +178,8 @@
   --in-light: none;
   --in-dark: block;
   --get-started-trim: inset(2.6% 0.9% round 4px);
+  --wipe-to: to right;
+  --wipe-direction: normal;
 }
 
 *,
@@ -2090,13 +2097,40 @@ html:has(.app-layout) {
   animation-timing-function: ease-in;
 }
 
-/* The fade between the light and dark appearances (appearance.ts). The same
-   curve both ways, so that the page does not dim halfway. */
-.is-fading-appearance::view-transition-group(root),
-.is-fading-appearance::view-transition-old(root),
-.is-fading-appearance::view-transition-new(root) {
-  animation-duration: 0.25s;
-  animation-timing-function: ease-in-out;
+/* The wipe between the light and dark appearances (appearance.ts): the new one
+   is uncovered over the old one, which stays still: dark from left to right,
+   and light from right to left. The mask's soft edge is a fifth of the page
+   wide. */
+@media (prefers-reduced-motion: no-preference) {
+  .is-wiping-appearance {
+    --wipe-duration: 0.5s;
+  }
+
+  .is-wiping-appearance::view-transition-group(root) {
+    animation-duration: var(--wipe-duration);
+  }
+
+  .is-wiping-appearance::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  .is-wiping-appearance::view-transition-new(root) {
+    mix-blend-mode: normal;
+    mask: linear-gradient(var(--wipe-to), #000 45.45%, transparent 54.55%) 0 0 /
+      220% 100% no-repeat;
+    animation: appearance-wipe var(--wipe-duration) ease-in-out
+      var(--wipe-direction) both;
+  }
+}
+
+@keyframes appearance-wipe {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
 }
 
 /* The fade-out snapshot is still, so the release is animated on the button's

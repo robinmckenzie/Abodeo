@@ -42,28 +42,28 @@ function applyAppearance(appearance: Appearance) {
   for (const listener of listeners) listener();
 }
 
-// Set on the root during the fade between appearances, so that app.css gives
-// it a timing of its own, not that of the fade between screens.
-const fadingClass = "is-fading-appearance";
+// Set on the root during the wipe between appearances, so that app.css gives
+// it an animation of its own, not the fade between screens.
+const wipingClass = "is-wiping-appearance";
 
-let currentFade: ViewTransition | undefined;
+let currentWipe: ViewTransition | undefined;
 
-// The page fades from the old appearance to the new one, where the browser
+// The new appearance wipes across the page over the old one, where the browser
 // can. Otherwise it switches at once.
-function fadeToAppearance(appearance: Appearance) {
+function wipeToAppearance(appearance: Appearance) {
   if (typeof document.startViewTransition !== "function") {
     applyAppearance(appearance);
     return;
   }
   const root = document.documentElement;
-  root.classList.add(fadingClass);
-  const fade = document.startViewTransition(() => applyAppearance(appearance));
-  currentFade = fade;
-  // The fade is skipped, with the appearance still applied, when another
+  root.classList.add(wipingClass);
+  const wipe = document.startViewTransition(() => applyAppearance(appearance));
+  currentWipe = wipe;
+  // The wipe is skipped, with the appearance still applied, when another
   // starts or the page is hidden.
-  fade.ready.catch(() => undefined);
-  void fade.finished.finally(() => {
-    if (currentFade === fade) root.classList.remove(fadingClass);
+  wipe.ready.catch(() => undefined);
+  void wipe.finished.finally(() => {
+    if (currentWipe === wipe) root.classList.remove(wipingClass);
   });
 }
 
@@ -74,7 +74,7 @@ export function chooseAppearance(appearance: Appearance) {
   } catch {
     // Local storage cannot be reached: the choice lasts until a reload.
   }
-  fadeToAppearance(appearance);
+  wipeToAppearance(appearance);
 }
 
 // The choice in force. The server cannot know it, so the first render shows
