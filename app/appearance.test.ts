@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   appearanceAttribute,
@@ -45,6 +45,45 @@ describe("appearance", () => {
     expect(localStorage.getItem(appearanceStorageKey)).toBeNull();
     reload();
     expect(readMark()).toBeNull();
+  });
+
+  describe("where the browser can fade", () => {
+    const root = document.documentElement;
+    let fades: { apply: () => void; finish: () => void }[] = [];
+
+    beforeEach(() => {
+      fades = [];
+      document.startViewTransition = ((apply: () => void) => {
+        const finished = new Promise<void>((finish) => {
+          fades.push({ apply, finish });
+        });
+        return { ready: Promise.reject(new Error("skipped")), finished };
+      }) as unknown as typeof document.startViewTransition;
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, "startViewTransition");
+      root.className = "";
+    });
+
+    it("saves the choice at once and applies it in the fade", () => {
+      chooseAppearance("dark");
+      expect(localStorage.getItem(appearanceStorageKey)).toBe("dark");
+      expect(readMark()).toBeNull();
+      fades[0].apply();
+      expect(readMark()).toBe("dark");
+    });
+
+    it("marks the root until the last fade ends", async () => {
+      chooseAppearance("dark");
+      chooseAppearance("light");
+      fades[0].finish();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(root.className).toBe("is-fading-appearance");
+      fades[1].finish();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(root.className).toBe("");
+    });
   });
 
   // The privacy page is a static file, so it has a copy of the script.

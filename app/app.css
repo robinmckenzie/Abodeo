@@ -2090,6 +2090,15 @@ html:has(.app-layout) {
   animation-timing-function: ease-in;
 }
 
+/* The fade between the light and dark appearances (appearance.ts). The same
+   curve both ways, so that the page does not dim halfway. */
+.is-fading-appearance::view-transition-group(root),
+.is-fading-appearance::view-transition-old(root),
+.is-fading-appearance::view-transition-new(root) {
+  animation-duration: 0.25s;
+  animation-timing-function: ease-in-out;
+}
+
 /* The fade-out snapshot is still, so the release is animated on the button's
    own snapshot: from its pressed 95% back to its size before the press, while
    it fades with the screen. That is 105% when a mouse was over it, which the

@@ -33,19 +33,48 @@ function readAppearance(): Appearance {
   return value === "light" || value === "dark" ? value : "device";
 }
 
-export function chooseAppearance(appearance: Appearance) {
+function applyAppearance(appearance: Appearance) {
   if (appearance === "device") {
     document.documentElement.removeAttribute(appearanceAttribute);
   } else {
     document.documentElement.setAttribute(appearanceAttribute, appearance);
   }
+  for (const listener of listeners) listener();
+}
+
+// Set on the root during the fade between appearances, so that app.css gives
+// it a timing of its own, not that of the fade between screens.
+const fadingClass = "is-fading-appearance";
+
+let currentFade: ViewTransition | undefined;
+
+// The page fades from the old appearance to the new one, where the browser
+// can. Otherwise it switches at once.
+function fadeToAppearance(appearance: Appearance) {
+  if (typeof document.startViewTransition !== "function") {
+    applyAppearance(appearance);
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add(fadingClass);
+  const fade = document.startViewTransition(() => applyAppearance(appearance));
+  currentFade = fade;
+  // The fade is skipped, with the appearance still applied, when another
+  // starts or the page is hidden.
+  fade.ready.catch(() => undefined);
+  void fade.finished.finally(() => {
+    if (currentFade === fade) root.classList.remove(fadingClass);
+  });
+}
+
+export function chooseAppearance(appearance: Appearance) {
   try {
     if (appearance === "device") localStorage.removeItem(appearanceStorageKey);
     else localStorage.setItem(appearanceStorageKey, appearance);
   } catch {
     // Local storage cannot be reached: the choice lasts until a reload.
   }
-  for (const listener of listeners) listener();
+  fadeToAppearance(appearance);
 }
 
 // The choice in force. The server cannot know it, so the first render shows

@@ -134,6 +134,19 @@ Decision 9 (Robin): dark artwork for the logo. Light keeps today's JPEG.
 
 Plan review skipped: presentation only, which Robin judges.
 
+## Change during testing: fade between appearances
+
+Robin asked for it on PR 186.
+
+- `chooseAppearance` saves the choice at once, then marks the root inside a view transition, so the
+  whole page cross-fades. Without the feature it switches at once, as before.
+- The screen fade (AD #18) uses the same root snapshots at 1 second with unequal curves, which would
+  dip halfway. A class on the root, only during this fade, sets 0.25 seconds and one curve for both.
+- Reduced motion: the existing rule removes the animation, so it switches at once.
+- A device change while open stays instant: the browser gives no chance to take the old picture.
+- Validation: build, typecheck, lint, tests; built app in Chrome, frames of the fade on Projects,
+  People and Bin, two quick presses, reduced motion, and the screen fade as before.
+
 ## Found for later stages
 
 - Requirement 11 (contrast) conflicts with requirement 9 (light unchanged) where today's light
