@@ -18,7 +18,7 @@ No questions were asked: free rein covered them. Assumptions told to Robin: buil
 
 - Worktree `C:\dev\Abodeo-discovery`, branch `Prototype-Discovery-Tutorial`, from `origin/main` at 5077a08. `npm ci` done, `.env.local` copied.
 - Other sessions work in `C:\dev\Abodeo` and its other worktrees: do not touch those.
-- Local only: commit, but no push and no pull request unless Robin asks. No tests, no polish for rare cases (throwaway).
+- Commit, but push or open a pull request only when Robin asks. No tests, no polish for rare cases (throwaway).
 - Run: `npm run dev` from PowerShell in `C:\dev\Abodeo-discovery` (upper-case `C:`), not on port 5173, then open `/discover`.
 
 ## Design
@@ -86,7 +86,7 @@ Fog, in CSS, by absence of a token from `data-known`:
 
 ## Status
 
-30 November 2026, end of the third session. Finished: all of it has been played and looked at, and committed locally. `tsc` and ESLint clean. Nothing pushed, no pull request.
+30 November 2026, end of the third session. Finished: all of it has been played and looked at, and committed. `tsc` and ESLint clean. Pushed to GitHub at Robin's request; no pull request.
 
 - Three scripts in `app/discovery/play/`, each run with `node <script> <absolute folder for screenshots>` against port 5190: `run.mjs` (all twelve quests), `extras.mjs` (hints by themselves, the other secrets, dragging, in place, jumping, leaving) and `sizes.mjs` (1920, 1280, 1024 and 390 wide). All pass with no console errors. Start again, Leave from the ending, the link to skip, level 6 and the ending with everything found were also checked.
 - Differences from the plan: toasts sit above the dock, not at the top right, where they covered the form's Close, and higher while the app shows a message of its own. A beacon target can say which side its tip goes; otherwise it sits beside a target in a form, and above elsewhere. The beacon scrolls its target into view. The mist also tints the project window. The scroll bar gutter is turned off.
