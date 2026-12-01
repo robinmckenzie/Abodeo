@@ -63,29 +63,39 @@ export function useTouchDrag({
     [],
   );
 
+  // Puts the row under the finger, and finds the place it would go to.
+  const placeRow = (carry: Carry) => {
+    if (!carry.hasMoved) return;
+    const rows = [...carry.list.children].map((row) => {
+      const { top, bottom } = row.getBoundingClientRect();
+      return row === carry.row
+        ? { top: top - carry.shift, bottom: bottom - carry.shift }
+        : { top, bottom };
+    });
+    const from = [...carry.list.children].indexOf(carry.row);
+    const place = rows[from];
+    // Not past the list's ends.
+    carry.shift = Math.min(
+      Math.max(carry.pointerY - carry.grip, rows[0].top) - place.top,
+      rows[rows.length - 1].bottom - place.bottom,
+    );
+    carry.row.style.transform = `translateY(${carry.shift}px)`;
+    const to = findDropPlace(rows, from, carry.pointerY);
+    if (to !== carry.to || from !== carry.from) onPlace(to, from);
+    carry.to = to;
+    carry.from = from;
+  };
+
+  // Once per frame, as the list moves under the finger while it scrolls.
   const follow = (carry: Carry) => {
-    if (carry.hasMoved) {
-      scrollForDrag(carry.list, carry.pointerY);
-      const rows = [...carry.list.children].map((row) => {
-        const { top, bottom } = row.getBoundingClientRect();
-        return row === carry.row
-          ? { top: top - carry.shift, bottom: bottom - carry.shift }
-          : { top, bottom };
-      });
-      const from = [...carry.list.children].indexOf(carry.row);
-      const place = rows[from];
-      // Not past the list's ends.
-      carry.shift = Math.min(
-        Math.max(carry.pointerY - carry.grip, rows[0].top) - place.top,
-        rows[rows.length - 1].bottom - place.bottom,
-      );
-      carry.row.style.transform = `translateY(${carry.shift}px)`;
-      const to = findDropPlace(rows, from, carry.pointerY);
-      if (to !== carry.to || from !== carry.from) onPlace(to, from);
-      carry.to = to;
-      carry.from = from;
-    }
+    if (carry.hasMoved) scrollForDrag(carry.list, carry.pointerY);
+    placeRow(carry);
     carry.frame = requestAnimationFrame(() => follow(carry));
+  };
+
+  const movePointer = (carry: Carry, clientY: number) => {
+    carry.pointerY = clientY;
+    if (Math.abs(clientY - carry.startY) > slack) carry.hasMoved = true;
   };
 
   const end = (event: React.PointerEvent, isDropped: boolean) => {
@@ -94,6 +104,11 @@ export function useTouchDrag({
     carryRef.current = null;
     cancelAnimationFrame(carry.frame);
     carry.handle.draggable = true;
+    // The finger may have moved since the last frame.
+    if (isDropped) {
+      movePointer(carry, event.clientY);
+      placeRow(carry);
+    }
     onEnd();
     if (isDropped && carry.to !== carry.from) {
       onDrop(carry.id, carry.to, carry.row);
@@ -142,8 +157,7 @@ export function useTouchDrag({
     onPointerMove: (event: React.PointerEvent) => {
       const carry = carryRef.current;
       if (!carry || carry.pointerId !== event.pointerId) return;
-      carry.pointerY = event.clientY;
-      if (Math.abs(event.clientY - carry.startY) > slack) carry.hasMoved = true;
+      movePointer(carry, event.clientY);
     },
     onPointerUp: (event: React.PointerEvent) => end(event, true),
     onPointerCancel: (event: React.PointerEvent) => end(event, false),

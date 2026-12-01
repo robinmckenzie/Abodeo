@@ -272,6 +272,18 @@ describe("A task's handle, by touch", () => {
     expect(document.querySelector(".is-carried")).toBeNull();
   });
 
+  it("moves the task to where a quick flick ends", async () => {
+    renderList();
+    placeRows();
+    const handle = rows()[0].querySelector(".task-drag")!;
+    await act(async () => {
+      fireEvent.pointerDown(handle, { ...touch, clientY: 20 });
+      fireEvent.pointerMove(handle, { ...touch, clientY: 75 });
+      fireEvent.pointerUp(handle, { ...touch, clientY: 75 });
+    });
+    expect(titles()).toEqual(["Mend fence", "Paint shed"]);
+  });
+
   it("leaves the task where it was when the touch is cancelled", async () => {
     renderList();
     const handle = await carryFirstTo(75);
