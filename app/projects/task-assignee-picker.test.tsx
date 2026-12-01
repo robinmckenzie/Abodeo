@@ -195,3 +195,24 @@ describe("the list's place (AD #128)", () => {
     expect(document.activeElement).toBe(addBox());
   });
 });
+
+describe("the assignee's circle (AD #176)", () => {
+  const initials = () =>
+    button().querySelector(".person-circle")?.getAttribute("data-initials");
+
+  it("has their initials, beside the name, and none when Unassigned", () => {
+    renderPicker([{ id: "mr", name: "Margaret Robinson" }], async () => ({
+      ok: false,
+      reason: "duplicate",
+    }));
+    expect(initials()).toBeNull();
+    expect(button().textContent).toBe("Unassigned");
+
+    fireEvent.click(button());
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "Margaret Robinson" }),
+    );
+    expect(initials()).toBe("MR");
+    expect(button().textContent).toBe("Margaret Robinson");
+  });
+});

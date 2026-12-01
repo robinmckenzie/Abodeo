@@ -9,6 +9,7 @@ import {
   SwapIcon,
 } from "../ui/icons";
 import { describePerson, findSubtitle, type Person } from "../projects/people";
+import { PersonCircle } from "../projects/person-circle";
 import { PeopleDrafts } from "../projects/people-drafts";
 import { describePersonFailure } from "../projects/people-messages";
 import { usePeople } from "../projects/use-people";
@@ -144,6 +145,7 @@ function PeoplePanel({ controller, people, disabled }: { controller: PeopleDraft
             </span>
             <button type="button" className="people-expand" aria-label={`Details for ${name}`} aria-expanded={open} aria-controls={`person-${person.id}`} disabled={isDisabled} onClick={() => setExpanded(open ? null : person.id)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" /><path d="M4 22v-3a8 8 0 0 1 16 0v3" /></svg>
+              <PersonCircle people={people} id={person.id} />
               <span className="people-name">{name}{findSubtitle(person) && <span className="people-job-title">{findSubtitle(person)}</span>}</span>
             </button>
             <span className="task-controls">

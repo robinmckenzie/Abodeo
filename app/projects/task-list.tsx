@@ -7,7 +7,7 @@
 // once it has some, their count and the newest's thumbnail.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
-import { calculateDragScroll } from "./drag-scroll";
+import { scrollForDrag } from "./drag-scroll";
 import type { TaskImageSummary } from "./images-api";
 import type { Person } from "./people";
 import type { AddPerson } from "./project-form";
@@ -293,7 +293,8 @@ export function TaskList({
     drafts.clearText(projectId);
   };
 
-  // The list scrolls to show the tasks added at its end.
+  // The list scrolls to show the tasks added at its end. Where it does not
+  // scroll by itself, the box for adding tasks, below it, is kept in view.
   const isShowingAddedRef = useRef(false);
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -395,8 +396,9 @@ export function TaskList({
     );
   };
 
-  // While a task is dragged, scroll the list when the pointer is near its
-  // edge or beyond it, which the browser would only do a few pixels from it.
+  // While a task is dragged, scroll when the pointer is near the list's edge
+  // or beyond it, which the browser would only do a few pixels from it. On a
+  // phone, it is the window's edge, and the window scrolls.
   useEffect(() => {
     if (!draggedId) return;
     let pointerY: number | null = null;
@@ -406,10 +408,7 @@ export function TaskList({
     };
     const scroll = () => {
       const list = listRef.current;
-      if (list && pointerY !== null) {
-        const { top, bottom } = list.getBoundingClientRect();
-        list.scrollTop += calculateDragScroll(pointerY, top, bottom);
-      }
+      if (list && pointerY !== null) scrollForDrag(list, pointerY);
       frame = requestAnimationFrame(scroll);
     };
     window.addEventListener("dragover", trackPointer);
@@ -622,7 +621,7 @@ export function TaskList({
                   {photos && (
                     <button
                       type="button"
-                      className="icon-button"
+                      className="icon-button task-add-photos"
                       aria-label={`Add photos to ${task.title}`}
                       title="Add photos"
                       onClick={() => {
@@ -773,7 +772,7 @@ function TaskButton({
   return (
     <button
       type="button"
-      className="icon-button"
+      className={`icon-button ${isDelete ? "task-delete" : "task-move"}`}
       aria-label={label}
       aria-disabled={isDisabled || undefined}
       data-task-button={focusKey}
