@@ -1,27 +1,31 @@
 // The two tiles under the title on a phone (AD #175 Project Window On
 // Phones): who has the project and when it is due. Each unfolds its picker
 // below them, and folds it again.
-import { AssigneeIcon } from "./assignee-icon";
 import { describeDueDate } from "./due-date";
 import { DueDateIcon } from "./due-date-icon";
+import { findAssigneeName, type Person } from "./people";
+import { PersonCircle } from "./person-circle";
 
 export type ProjectPicker = "assignee" | "due-date";
 
 export function ProjectTiles({
-  assigneeName,
+  people,
+  assignee,
   dueDate,
   openPicker,
   onToggle,
   className,
   style,
 }: {
-  assigneeName: string;
+  people: readonly Person[];
+  assignee: string;
   dueDate: string | null;
   openPicker: ProjectPicker | null;
   onToggle: (picker: ProjectPicker) => void;
   className: string;
   style: React.CSSProperties;
 }) {
+  const assigneeName = findAssigneeName(people, assignee);
   return (
     <div className={`project-tiles ${className}`} style={style}>
       <button
@@ -32,7 +36,7 @@ export function ProjectTiles({
         aria-expanded={openPicker === "assignee"}
         onClick={() => onToggle("assignee")}
       >
-        <AssigneeIcon isSelected />
+        <PersonCircle people={people} id={assignee} isSmall />
         <span className="project-tile-name">{assigneeName}</span>
       </button>
       <button

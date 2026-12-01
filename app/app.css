@@ -60,6 +60,17 @@
   --month-10: #c8245c;
   --month-11: #8a4f9f;
   --month-12: #1f5ea8;
+  /* The people's circles on a phone, the same in both appearances, and dark
+     enough for white initials. Chosen by projects/person-initials.ts. */
+  --person-ink: #fff;
+  --person-1: #2f6db5;
+  --person-2: #b3423a;
+  --person-3: #2f7d4f;
+  --person-4: #8a4f9f;
+  --person-5: #a3591a;
+  --person-6: #0f777d;
+  --person-7: #b0366f;
+  --person-8: #5a6472;
   /* The photo viewer's box, the dimming behind it, and its arrows. */
   --viewer: light-dark(#fff, #242320);
   --viewer-ink: light-dark(#000, #f0ede4);
@@ -1755,6 +1766,14 @@ html:has(.app-layout) {
   opacity: 0.4;
 }
 
+/* Carried by a finger (use-touch-drag.ts), above the other rows. */
+.task.is-carried,
+.task.is-carried:hover {
+  z-index: 1;
+  background: var(--card);
+  box-shadow: 0 4px 18px var(--shadow-lifted);
+}
+
 /* Where a dragged task would go. */
 .task.drops-before::before,
 .task.drops-after::after {
@@ -1939,6 +1958,11 @@ html:has(.app-layout) {
   outline-offset: 0;
 }
 
+/* A person's circle (person-circle.tsx), only shown on a phone. */
+.person-circle {
+  display: none;
+}
+
 /* The people to choose from, as in the project's Assigned to, on a card
    below the task's assignee. Placed by task-assignee-picker.tsx. */
 .task-assignee-list {
@@ -1998,6 +2022,132 @@ html:has(.app-layout) {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* On a phone (AD #176 Task Rows On Phones) a task is one row of touch-sized
+   controls, which are always shown. The list does not scroll by itself. A
+   phone held sideways gets the same row. */
+@media (max-width: 50rem), (hover: none) and (max-height: 500px) {
+  .task-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .task {
+    --touch-size: 2.75rem;
+  }
+
+  /* Everything is level with the title's first line. */
+  .task :is(.task-drag, .icon-button) {
+    flex: none;
+    align-self: flex-start;
+    width: var(--touch-size);
+    height: var(--touch-size);
+  }
+
+  /* A press picks the task up, and does nothing else. */
+  .task .task-drag {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .task:not(:hover, :has(:focus-visible)) :is(.task-drag, .task-controls) {
+    opacity: 1;
+  }
+
+  /* The row's padding and half a line, less half the box. */
+  .task .checkbox {
+    margin-top: calc(var(--touch-size) / 2 - 0.53125rem);
+  }
+
+  /* One line is as high as the buttons, with its border. */
+  .task :is(.task-title, .task-title-input),
+  .task .task-title-box::after {
+    padding-block: calc((var(--touch-size) - 1lh) / 2 - 1px);
+  }
+
+  /* The buttons join the row, where the photos or the button to add them come
+     before the assignee. */
+  .task .task-controls {
+    display: contents;
+  }
+
+  .task :is(.task-assignee, .task-delete) {
+    order: 1;
+  }
+
+  .task .task-move,
+  .task:has(.task-photos) .task-add-photos {
+    display: none;
+  }
+
+  .task-photos {
+    min-height: 2.75rem;
+    margin-top: 0;
+  }
+
+  .task-assignee,
+  .task-assignee:is(:hover, [aria-expanded="true"]) {
+    display: grid;
+    place-items: center;
+    height: 2.75rem;
+    margin-top: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .task-assignee-name,
+  .people-expand > svg {
+    display: none;
+  }
+
+  .person-circle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    color: var(--person-ink);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  /* Beside a name. It takes no more height than a line of text. */
+  .person-circle.is-small {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-block: -0.125rem;
+    font-size: 0.8125rem;
+  }
+
+  .project-bar-side {
+    width: 7.5rem;
+  }
+
+  .project-bar-assignee {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+  }
+
+  .project-bar-name {
+    align-self: baseline;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .person-circle::before {
+    content: attr(data-initials);
+  }
+
+  .person-circle.is-unassigned {
+    border: 1px solid var(--control-border);
+  }
+}
+
 /* The bin on tasks and People. */
 .task-undo {
   display: flex;

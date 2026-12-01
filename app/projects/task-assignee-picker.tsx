@@ -3,7 +3,8 @@
 // People). The list opens in the browser's top layer, so that the task list's
 // scrolling does not cut it off, even in the floating project window. Below
 // the people is the project's box for adding someone, who is then assigned to
-// the task (AD #128 Add Person From Task Assignee Picker).
+// the task (AD #128 Add Person From Task Assignee Picker). On a phone the row
+// shows a circle in place of the name (AD #176 Task Rows On Phones).
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { AssigneeIcon } from "./assignee-icon";
@@ -15,6 +16,7 @@ import {
   unassignedName,
   type Person,
 } from "./people";
+import { PersonCircle } from "./person-circle";
 import { AddPersonBox, type AddPerson } from "./project-form";
 import { unassignedId } from "./projects";
 
@@ -213,7 +215,8 @@ export function TaskAssigneePicker({
           setIsOpen(true);
         }}
       >
-        {name}
+        <PersonCircle people={people} id={assigned} />
+        <span className="task-assignee-name">{name}</span>
       </button>
       {isOpen && (
         <div
@@ -237,6 +240,7 @@ export function TaskAssigneePicker({
                 onClick={() => choose(person.id)}
               >
                 <AssigneeIcon isSelected={assigned === person.id} />
+                <PersonCircle people={people} id={person.id} isSmall />
                 <span>
                   {describePerson(person)}
                   {findSubtitle(person) && (
