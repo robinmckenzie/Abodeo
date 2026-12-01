@@ -8,13 +8,13 @@ import { AssigneeIcon } from "./assignee-icon";
 import { DueDatePicker } from "./due-date-picker";
 import {
   describePerson,
-  findAssigneeName,
   findSubtitle,
   isKnownAssignee,
   personNameMaxLength,
   unassignedName,
   type Person,
 } from "./people";
+import { PersonCircle } from "./person-circle";
 import { describePersonFailure, type PersonFailure } from "./people-messages";
 import {
   FoldingPicker,
@@ -226,6 +226,7 @@ export function ProjectForm({
               }}
             />
             <AssigneeIcon isSelected={assigned === assignee.id} />
+            <PersonCircle people={people} id={assignee.id} isSmall />
             <span>
               {describePerson(assignee)}
               {findSubtitle(assignee) && (
@@ -283,7 +284,8 @@ export function ProjectForm({
       {isNarrow ? (
         <>
           <ProjectTiles
-            assigneeName={findAssigneeName(people, values.assignee)}
+            people={people}
+            assignee={values.assignee}
             dueDate={values.dueDate}
             openPicker={openPicker}
             onToggle={(picker) =>
