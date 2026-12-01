@@ -35,6 +35,7 @@ import {
   FloatingMessages,
   useFloatingMessages,
 } from "../ui/floating-messages";
+import { useIsNarrow } from "../ui/use-is-narrow";
 import {
   areAllTypesUnsupported,
   noProjectOpenMessage,
@@ -205,6 +206,7 @@ export default function Dashboard() {
   const mainRef = useRef<HTMLElement>(null);
   const presentation = usePresentation();
   const isInPlace = presentation === "in-place";
+  const isNarrow = useIsNarrow();
   const [open, setOpen] = useState<OpenProject | null>(null);
   const [deletion, setDeletion] = useState<Deletion | null>(null);
   // In place, projects left open when another was opened, kept as they were
@@ -1250,6 +1252,7 @@ export default function Dashboard() {
       onClose={closeOpenProject}
       onDelete={open.id !== null ? startDelete : undefined}
       hasCloseButton={!isInPlace}
+      isNarrow={!isInPlace && isNarrow}
       images={
         open.id !== null && (
           <ProjectImages

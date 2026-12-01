@@ -206,6 +206,7 @@ export function startTour(
           ranActions.clear();
         }
         isShownAgain = step.action !== undefined;
+        if (isShownAgain) await step.onShownAgain?.(running.signal);
         if (isShownAgain) shownAgain = to;
         if (!running.signal.aborted) tour.moveTo(to);
       }

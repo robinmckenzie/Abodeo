@@ -388,9 +388,10 @@ describe("startTour", () => {
     });
 
     it("acts again on a step shown again only while the next step has not acted", async () => {
+      const onShownAgain = vi.fn(async () => {});
       const lastAction = vi.fn(async ({ show }: TourActionContext) => show());
       tour = startTour(onEnd, [
-        ...clickSteps,
+        ...clickSteps.map((step) => ({ ...step, onShownAgain })),
         { id: "r", name: "R", title: "Last", description: "End.", action: lastAction },
       ]);
       await pressAndSee("Next", "Press it");
@@ -402,8 +403,10 @@ describe("startTour", () => {
       await pressAndSee("Next", "Pressed");
       expect(nextAction).toHaveBeenCalledTimes(2);
       await pressAndSee("Next", "Last");
+      onShownAgain.mockClear();
       await pressAndSee("Back", "Pressed");
       expect(nextAction).toHaveBeenCalledTimes(2);
+      expect(onShownAgain).toHaveBeenCalledTimes(1);
     });
 
     it("stops a press anywhere but the control while it is offered, if the step says so", async () => {
