@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Person } from "./people";
@@ -398,5 +399,143 @@ describe("ProjectForm's box to add a person (AD #61)", () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(box(), { target: { value: "Andy 2" } });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("ProjectForm on a phone (AD #175)", () => {
+  afterEach(cleanup);
+
+  const tile = (name: string | RegExp) => screen.getByRole("button", { name });
+  const assigneeTile = () => tile(/^Assigned to /);
+  const dueDateTile = () => tile(/due date/i);
+  const isOpen = (button: HTMLElement) =>
+    button.getAttribute("aria-expanded") === "true";
+  const calendar = () => document.querySelector(".due-date-picker")!;
+  const list = () => document.querySelector(".assignee-list")!;
+
+  // Keeps what is chosen, as the dashboard does.
+  function PhoneForm({
+    onChange,
+    onAddPerson,
+    isNarrow = true,
+  }: {
+    onChange: (changes: object) => void;
+    onAddPerson?: AddPerson;
+    isNarrow?: boolean;
+  }) {
+    const [values, setValues] = useState({
+      ...newProjectFields,
+      assignee: "boris",
+      dueDate: "2026-10-16" as string | null,
+    });
+    const [known, setKnown] = useState(people);
+    return (
+      <ProjectForm
+        values={values}
+        isNew={false}
+        isNarrow={isNarrow}
+        people={known}
+        onAddPerson={
+          onAddPerson &&
+          (async (name) => {
+            const result = await onAddPerson(name);
+            if (result.ok) setKnown((now) => [...now, result.person]);
+            return result;
+          })
+        }
+        message={null}
+        getFocusField={() => "start"}
+        onChange={(changes) => {
+          onChange(changes);
+          setValues((now) => ({ ...now, ...changes }));
+        }}
+        onFieldFocus={vi.fn()}
+        onFieldBlur={vi.fn()}
+        onCreate={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+  }
+
+  function renderPhoneForm(onAddPerson?: AddPerson) {
+    const onChange = vi.fn();
+    render(<PhoneForm onChange={onChange} onAddPerson={onAddPerson} />);
+    return onChange;
+  }
+
+  it("has no tiles and folds nothing where it is not narrow", () => {
+    render(<PhoneForm onChange={vi.fn()} isNarrow={false} />);
+    expect(document.querySelector(".project-tile")).toBeNull();
+    expect(list().hasAttribute("hidden")).toBe(false);
+    expect(calendar().hasAttribute("hidden")).toBe(false);
+  });
+
+  it("shows the choices in tiles between the title and the notes", () => {
+    renderPhoneForm();
+    expect(assigneeTile().textContent).toBe("Boris");
+    expect(dueDateTile().textContent).toContain("October");
+    const follows = (a: Element, b: Element) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const title = screen.getByRole("textbox", { name: "Title" });
+    const notes = screen.getByRole("textbox", { name: "Notes" });
+    expect(follows(title, assigneeTile())).toBeTruthy();
+    expect(follows(assigneeTile(), notes)).toBeTruthy();
+    expect(list().hasAttribute("hidden")).toBe(true);
+    expect(calendar().hasAttribute("hidden")).toBe(true);
+  });
+
+  it("unfolds one picker at a time, and folds it on a second tap with nothing changed", () => {
+    const onChange = renderPhoneForm();
+    fireEvent.click(assigneeTile());
+    expect(list().hasAttribute("hidden")).toBe(false);
+    fireEvent.click(dueDateTile());
+    expect(list().hasAttribute("hidden")).toBe(true);
+    expect(calendar().hasAttribute("hidden")).toBe(false);
+    fireEvent.click(dueDateTile());
+    expect(calendar().hasAttribute("hidden")).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("folds the list when a person is chosen, even the same one", () => {
+    const onChange = renderPhoneForm();
+    fireEvent.click(assigneeTile());
+    fireEvent.click(screen.getByRole("radio", { name: "Andy" }));
+    expect(assigneeTile().textContent).toBe("Andy");
+    expect(isOpen(assigneeTile())).toBe(false);
+    onChange.mockClear();
+    fireEvent.click(assigneeTile());
+    fireEvent.click(screen.getByRole("radio", { name: "Andy" }));
+    expect(isOpen(assigneeTile())).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("folds the calendar when a day is chosen, and when the date is cleared", () => {
+    renderPhoneForm();
+    fireEvent.click(dueDateTile());
+    fireEvent.click(tile("Thursday 29 October 2026"));
+    expect(isOpen(dueDateTile())).toBe(false);
+    expect(dueDateTile().textContent).toContain("29");
+    fireEvent.click(dueDateTile());
+    fireEvent.click(tile("Clear"));
+    expect(isOpen(dueDateTile())).toBe(false);
+    expect(dueDateTile().textContent).toBe("No due date");
+  });
+
+  it("folds the list once a person is added, but not if they are refused", async () => {
+    const onAddPerson = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, reason: "duplicate" })
+      .mockResolvedValueOnce({ ok: true, person: { id: "d", name: "Dora" } });
+    renderPhoneForm(onAddPerson);
+    fireEvent.click(assigneeTile());
+    const box = screen.getByRole("textbox", { name: "Add a person" });
+    fireEvent.change(box, { target: { value: "Andy" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await screen.findByRole("alert");
+    expect(isOpen(assigneeTile())).toBe(true);
+    fireEvent.change(box, { target: { value: "Dora" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(assigneeTile().textContent).toBe("Dora"));
+    expect(isOpen(assigneeTile())).toBe(false);
   });
 });

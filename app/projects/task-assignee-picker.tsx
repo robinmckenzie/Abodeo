@@ -6,6 +6,7 @@
 // the task (AD #128 Add Person From Task Assignee Picker).
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { AssigneeIcon } from "./assignee-icon";
 import {
   describePerson,
   findAssigneeName,
@@ -14,7 +15,7 @@ import {
   unassignedName,
   type Person,
 } from "./people";
-import { AddPersonBox, AssigneeIcon, type AddPerson } from "./project-form";
+import { AddPersonBox, type AddPerson } from "./project-form";
 import { unassignedId } from "./projects";
 
 // The gap between the button and the list, in pixels.

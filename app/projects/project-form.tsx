@@ -4,9 +4,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { BinIcon, CloseIcon } from "../ui/icons";
+import { AssigneeIcon } from "./assignee-icon";
 import { DueDatePicker } from "./due-date-picker";
 import {
   describePerson,
+  findAssigneeName,
   findSubtitle,
   isKnownAssignee,
   personNameMaxLength,
@@ -14,6 +16,7 @@ import {
   type Person,
 } from "./people";
 import { describePersonFailure, type PersonFailure } from "./people-messages";
+import { ProjectTiles, type ProjectPicker } from "./project-tiles";
 import { hasTitle, unassignedId, type ProjectFields } from "./projects";
 import { createTasks, readTaskEntries, type Task } from "./tasks";
 
@@ -49,6 +52,7 @@ export function ProjectForm({
   getCalendarDate,
   onCalendarDateChange,
   hasCloseButton = true,
+  isNarrow = false,
   tasks,
   images,
   appointments,
@@ -86,6 +90,9 @@ export function ProjectForm({
   // False where the container closes the form its own way, as the in-place
   // bar does with its collapse arrow.
   hasCloseButton?: boolean;
+  // In a window as narrow as a phone (AD #175 Project Window On Phones), the
+  // assignees and calendar go below the title, folded under two tiles.
+  isNarrow?: boolean;
   // An opened project's tasks, shown below its notes.
   tasks?: React.ReactNode;
   // An opened project's images, shown below its notes.
@@ -111,6 +118,8 @@ export function ProjectForm({
   }, []);
   const assigneeOptionsRef = useRef<HTMLDivElement>(null);
   const isScrollPending = useRef(false);
+  // The picker unfolded from its tile, when narrow.
+  const [openPicker, setOpenPicker] = useState<ProjectPicker | null>(null);
   const [calendarDate] = useState(() => getCalendarDate?.() ?? null);
   const options: Person[] = [
     { id: unassignedId, name: unassignedName },
@@ -145,10 +154,12 @@ export function ProjectForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // On appearing, scrolls the assignees so that the assigned person is at the
-  // top, or as near as the end of the list allows. After the focus above,
-  // which would otherwise only bring them into view. The offsets ignore the
+  // On appearing, and when unfolded from its tile, as it has no size while
+  // folded, scrolls the assignees so that the assigned person is at the top,
+  // or as near as the end of the list allows. After the focus above, which
+  // would otherwise only bring them into view. The offsets ignore the
   // arrival animation's movement.
+  const isAssigneeListOpen = openPicker === "assignee";
   useEffect(() => {
     const list = assigneeOptionsRef.current;
     const option = list
@@ -156,7 +167,7 @@ export function ProjectForm({
       ?.closest<HTMLElement>(".assignee-option");
     if (!list || !option) return;
     list.scrollTop = option.offsetTop - list.offsetTop;
-  }, []);
+  }, [isAssigneeListOpen]);
 
   // A field cannot take focus while the form is read-only, so the starting
   // point is focused once it can be changed, unless focus has moved since.
@@ -179,6 +190,103 @@ export function ProjectForm({
   // while a save has failed, which the form reports. It sits under the
   // close button, so goes with it.
   const showsAutosaveNote = hasCloseButton && !isNew && !message?.isError;
+
+  // The assignees and the due date's calendar, with their tiles when narrow.
+  const side = (
+    <div className="project-form-side">
+      {isNarrow && (
+        <ProjectTiles
+          assigneeName={findAssigneeName(people, values.assignee)}
+          dueDate={values.dueDate}
+          openPicker={openPicker}
+          onToggle={(picker) =>
+            setOpenPicker((open) => (open === picker ? null : picker))
+          }
+          className="arrives-in-turn"
+          style={arriveAt(2)}
+        />
+      )}
+      <fieldset
+        className="assignee-list"
+        hidden={isNarrow && openPicker !== "assignee"}
+      >
+        <legend>Assigned to</legend>
+        <div className="assignee-options" ref={assigneeOptionsRef}>
+          {options.map((assignee, index) => (
+            <label
+              key={assignee.id}
+              className="assignee-option arrives-in-turn"
+              style={arriveAt(index)}
+            >
+              <input
+                type="radio"
+                name="assignee"
+                value={assignee.id}
+                checked={assigned === assignee.id}
+                onChange={() => onChange({ assignee: assignee.id })}
+                // Unassigned shows as chosen for someone no longer in the
+                // list, so choosing it again changes nothing by itself.
+                // Choosing anyone, even again, folds the list when narrow.
+                onClick={() => {
+                  if (
+                    assigned === assignee.id &&
+                    values.assignee !== assignee.id
+                  ) {
+                    onChange({ assignee: assignee.id });
+                  }
+                  setOpenPicker(null);
+                }}
+              />
+              <AssigneeIcon isSelected={assigned === assignee.id} />
+              <span>
+                {describePerson(assignee)}
+                {findSubtitle(assignee) && (
+                  <span className="assignee-job-title">
+                    {findSubtitle(assignee)}
+                  </span>
+                )}
+              </span>
+            </label>
+          ))}
+        </div>
+        {onAddPerson && (
+          <AddPersonBox
+            place={options.length}
+            onAdd={async (name) => {
+              const startedFor = projectKeyRef.current;
+              // Set first, as the list may grow before the call returns.
+              isScrollPending.current = true;
+              const result = await onAddPerson(name);
+              if (!result.ok) isScrollPending.current = false;
+              // The latest onChange, as the form may have changed while
+              // the person was being added.
+              if (
+                result.ok &&
+                isMountedRef.current &&
+                projectKeyRef.current === startedFor
+              ) {
+                onChangeRef.current({ assignee: result.person.id });
+                setOpenPicker(null);
+              }
+              return result;
+            }}
+          />
+        )}
+      </fieldset>
+      <DueDatePicker
+        value={values.dueDate}
+        onChange={(dueDate) => {
+          onChange({ dueDate });
+          setOpenPicker(null);
+        }}
+        hidden={isNarrow && openPicker !== "due-date"}
+        startDate={calendarDate}
+        onActiveDateChange={onCalendarDateChange}
+        className="arrives-in-turn"
+        style={arriveAt(options.length + (onAddPerson ? 1 : 0))}
+      />
+    </div>
+  );
 
   return (
     <form
@@ -235,77 +343,7 @@ export function ProjectForm({
         }
         inert={isReadOnly}
       >
-        <div className="project-form-side">
-          <fieldset className="assignee-list">
-            <legend>Assigned to</legend>
-            <div className="assignee-options" ref={assigneeOptionsRef}>
-              {options.map((assignee, index) => (
-                <label
-                  key={assignee.id}
-                  className="assignee-option arrives-in-turn"
-                  style={arriveAt(index)}
-                >
-                  <input
-                    type="radio"
-                    name="assignee"
-                    value={assignee.id}
-                    checked={assigned === assignee.id}
-                    onChange={() => onChange({ assignee: assignee.id })}
-                    // Unassigned shows as chosen for someone no longer in the
-                    // list, so choosing it again changes nothing by itself.
-                    onClick={() => {
-                      if (
-                        assigned === assignee.id &&
-                        values.assignee !== assignee.id
-                      ) {
-                        onChange({ assignee: assignee.id });
-                      }
-                    }}
-                  />
-                  <AssigneeIcon isSelected={assigned === assignee.id} />
-                  <span>
-                    {describePerson(assignee)}
-                    {findSubtitle(assignee) && (
-                      <span className="assignee-job-title">
-                        {findSubtitle(assignee)}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              ))}
-            </div>
-            {onAddPerson && (
-              <AddPersonBox
-                place={options.length}
-                onAdd={async (name) => {
-                  const startedFor = projectKeyRef.current;
-                  // Set first, as the list may grow before the call returns.
-                  isScrollPending.current = true;
-                  const result = await onAddPerson(name);
-                  if (!result.ok) isScrollPending.current = false;
-                  // The latest onChange, as the form may have changed while
-                  // the person was being added.
-                  if (
-                    result.ok &&
-                    isMountedRef.current &&
-                    projectKeyRef.current === startedFor
-                  ) {
-                    onChangeRef.current({ assignee: result.person.id });
-                  }
-                  return result;
-                }}
-              />
-            )}
-          </fieldset>
-          <DueDatePicker
-            value={values.dueDate}
-            onChange={(dueDate) => onChange({ dueDate })}
-            startDate={calendarDate}
-            onActiveDateChange={onCalendarDateChange}
-            className="arrives-in-turn"
-            style={arriveAt(options.length + (onAddPerson ? 1 : 0))}
-          />
-        </div>
+        {!isNarrow && side}
         {/* Focusable only from code, as the starting point for an opened
             project: Tab goes from it into the title, and screen readers
             announce the project. */}
@@ -317,20 +355,23 @@ export function ProjectForm({
         >
           <div className="project-form-main">
             <label htmlFor={`${id}-title`}>Title</label>
-            <input
-              id={`${id}-title`}
-              className="field arrives-in-turn"
-              style={arriveAt(1)}
-              name="title"
-              value={values.title}
-              autoComplete="off"
-              onChange={(event) => onChange({ title: event.target.value })}
-            />
+            <div className="project-form-title">
+              <input
+                id={`${id}-title`}
+                className="field arrives-in-turn"
+                style={arriveAt(1)}
+                name="title"
+                value={values.title}
+                autoComplete="off"
+                onChange={(event) => onChange({ title: event.target.value })}
+              />
+            </div>
             {!isNew && !hasTitle(values.title) && (
               <p className="project-form-hint">
                 A project needs a title, so its last title is kept.
               </p>
             )}
+            {isNarrow && side}
             <label
               htmlFor={`${id}-notes`}
               className="arrives-in-turn"
@@ -533,21 +574,5 @@ export function AddPersonBox({
         </p>
       )}
     </div>
-  );
-}
-
-// A thin circle, with a three-line arrow pointing right when selected. The
-// radio button it stands for is hidden but still takes focus and keys.
-export function AssigneeIcon({ isSelected }: { isSelected: boolean }) {
-  return (
-    <svg className="assignee-icon" viewBox="0 0 20 20" aria-hidden="true">
-      <circle cx="10" cy="10" r="8.5" />
-      {isSelected && (
-        <path
-          className="assignee-arrow"
-          d="M5.5 10h9M11 6.5l3.5 3.5M11 13.5l3.5-3.5"
-        />
-      )}
-    </svg>
   );
 }
