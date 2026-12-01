@@ -20,7 +20,10 @@ The CSS uses the same width, and each says so in a comment.
 **Tiles.** `app/projects/project-tiles.tsx`: two buttons, with `aria-expanded`: the person's icon and
 name, and the `DueDateIcon` or "No due date". The form holds which picker is unfolded, one at a
 time. Both pickers stay mounted, with `hidden` when folded, so that the calendar's month and a
-half-typed person last while the project is open. Tapping the tile again folds it. Choosing a person
+half-typed person last while the project is open. `.assignee-list` sets its own `display`, which
+would win over `hidden`, so `.project-form-side > [hidden]` is `display: none`. The tiles arrive in
+turn as the form appears; the pickers' parts do not, as their fade would replay at every unfolding.
+Tapping the tile again folds it. Choosing a person
 (the same one again too), a day or Clear, and a person added, fold it. A failed add does not. The
 list is scrolled to the assigned person when it unfolds, as it has no size while folded. A keyboard's
 arrow keys move between people by choosing them, so would fold the list: accepted on a phone.
@@ -48,8 +51,10 @@ footer's buttons wrap if they need to.
   person. It scrolls the tile into view, as the typing before it may have scrolled past.
 - Due date: `setTourCalendarOpen(open)` presses the due date's tile if it is not as wanted, and does
   nothing where there are no tiles. The step opens it before waiting for the calendar. The chosen
-  day folds it, so after the day's click the tour presses the tile again at once, before React draws
-  either, so it does not flicker. The form's change is a function of the previous state for this.
+  day folds it, so right after clicking a day the tour presses the tile again, before React draws
+  either, so it does not flicker. This press is made whatever `aria-expanded` says, as that is not
+  yet redrawn, so it does not use `setTourCalendarOpen`; it is left out if the day was chosen already
+  and so not clicked. The form's change is a function of the previous state for this.
 - Back: a step can have `onShownAgain`, run before it is shown without acting. Due date opens the
   calendar; Adding a project folds it.
 - Where bubbles go and the keyboard are AD #181's.
@@ -58,7 +63,8 @@ footer's buttons wrap if they need to.
 
 - `project-form.test.tsx`: with `isNarrow`, the tiles show the choices; each unfolds its picker;
   one at a time; choosing, choosing again, Clear, adding and tapping again fold it; nothing changes
-  on folding; without `isNarrow` there are no tiles.
+  on folding; without `isNarrow` there are no tiles. That a folded picker takes no room is for the
+  browser check, as jsdom does not load `app.css`.
 - `use-is-narrow`: follows a change; false without `matchMedia`.
 - Tour tests: Due date leaves the calendar open with the day marked; Back opens and folds it.
 
@@ -80,4 +86,5 @@ footer's buttons wrap if they need to.
 - 50rem, and the room kept for Close beside the title.
 - Crossing 50rem with a project open, beyond not losing what is typed in the project, is a rare case.
 
-Codex plan review: recommended, as the form, the sticky layout and the tour meet here. Not yet run.
+Codex plan review: one round, 1 December 2026, two P2 findings, both fixed above (the tour's press
+after choosing a day; `hidden` against `.assignee-list`). No second round, as both fixes are small.
