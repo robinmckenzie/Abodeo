@@ -104,4 +104,5 @@ the tour. What visitors do is recorded, and Robin follows it on the demo activit
 | Local | `npm run dev`. Uses a separate database and never reads the production one |
 | Vercel preview | Sign-in is off, so it runs on browser storage alone |
 
-Only `main` is deployed, so previews are not currently produced.
+Pushing a branch whose name starts with `Preview-` deploys a preview of it, at its own address and behind
+a Vercel login. Every other branch except `main` deploys nothing. See Previews in [README.md](README.md).

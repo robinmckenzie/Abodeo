@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "**": false,
-      "main": true
+      "main": true,
+      "Preview-*": true
     }
   },
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude).review'"
