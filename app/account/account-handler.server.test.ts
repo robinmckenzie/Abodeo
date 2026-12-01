@@ -32,6 +32,21 @@ import { createMemoryImageStore } from "../projects/test-image-store.server";
 import { createPeopleStore } from "../projects/people-store.server";
 import { createFakeDatabase } from "../projects/test-database.server";
 import { createMemoryProjectStore } from "../projects/test-projects.server";
+import type { DemoActivityEvent } from "./demo-activity";
+
+// The one demo event the test runtime holds (AD #141).
+const demoActivityEvent: DemoActivityEvent = {
+  id: 1,
+  occurredAt: "2026-11-28T10:00:00.000Z",
+  label: "Acme",
+  word: "qwertyui",
+  kind: "entry_new",
+  stepNumber: null,
+  stepCount: null,
+  stepName: "",
+  page: "/?demo",
+  target: "",
+};
 
 function createMemoryPeopleStore() {
   return createPeopleStore(createFakeDatabase().database);
@@ -92,6 +107,10 @@ function createTestHandler() {
     seed: createMemoryDemoSeedStore(),
     ignoredLabels: [],
     handleAuthRequest: (request) => auth.handler(request),
+    readSessionEmail: async (headers) =>
+      (await auth.api.getSession({ headers }))?.user.email,
+    demoActivity: { readAll: async () => [demoActivityEvent] },
+    demoActivityEmail: "robin@example.com",
     readSessionUserId: async (headers) =>
       (await auth.api.getSession({ headers }))?.user.id,
     profiles: store,
@@ -180,6 +199,9 @@ describe("createAccountRequestHandler", () => {
           ignoredLabels: [],
           handleAuthRequest: () => new Promise(() => {}),
           readSessionUserId: async () => undefined,
+          readSessionEmail: async () => undefined,
+          demoActivity: { readAll: async () => [] },
+          demoActivityEmail: undefined,
           profiles: createMemoryProfileStore().store,
           history: createMemoryHistory().history,
           visits: createMemoryVisits().dependencies,
@@ -217,6 +239,9 @@ describe("createAccountRequestHandler", () => {
         ignoredLabels: [],
         handleAuthRequest: async () => new Response(null, { status: 500 }),
         readSessionUserId: async () => undefined,
+        readSessionEmail: async () => undefined,
+        demoActivity: { readAll: async () => [] },
+        demoActivityEmail: undefined,
         profiles: createMemoryProfileStore().store,
         history: createMemoryHistory().history,
         visits: createMemoryVisits().dependencies,
@@ -597,6 +622,30 @@ describe("createAccountRequestHandler", () => {
     expect((await handle(peopleRequest(ada))).status).toBe(401);
   });
 
+  it("gives the demo activity only to Robin's account", async () => {
+    const { auth, handle } = createTestHandler();
+    const ada = await signInTestAccount(auth);
+    const robin = await signInTestAccount(auth, {
+      name: "Robin",
+      email: "Robin@Example.com",
+      sub: "google-sub-2",
+    });
+    const read = (path: string, cookie?: string) =>
+      handle(request(path, { headers: cookie ? { cookie } : {} }));
+
+    const forRobin = await read("/api/demo/activity", robin.cookie);
+    expect(forRobin.status).toBe(200);
+    expect(await forRobin.json()).toEqual({ events: [demoActivityEvent] });
+    expect((await read("/api/demo/activity", ada.cookie)).status).toBe(403);
+    expect((await read("/api/demo/activity")).status).toBe(401);
+
+    const access = async (cookie?: string) =>
+      (await read("/api/demo/activity/access", cookie)).json();
+    expect(await access(robin.cookie)).toEqual({ canView: true });
+    expect(await access(ada.cookie)).toEqual({ canView: false });
+    expect(await access()).toEqual({ canView: false });
+  });
+
   it("refuses a profile change that is not JSON or not a valid name", async () => {
     const { auth, handle } = createTestHandler();
     const ada = await signInTestAccount(auth);
@@ -712,6 +761,9 @@ describe("createAccountRequestHandler", () => {
           });
         },
         readSessionUserId: async () => undefined,
+        readSessionEmail: async () => undefined,
+        demoActivity: { readAll: async () => [] },
+        demoActivityEmail: undefined,
         profiles: createMemoryProfileStore().store,
         history: createMemoryHistory().history,
         visits: createMemoryVisits().dependencies,
@@ -744,6 +796,9 @@ describe("createAccountRequestHandler", () => {
           ignoredLabels: [],
           handleAuthRequest: async () => Response.json(null),
           readSessionUserId: async () => undefined,
+          readSessionEmail: async () => undefined,
+          demoActivity: { readAll: async () => [] },
+          demoActivityEmail: undefined,
           profiles: createMemoryProfileStore().store,
           history: createMemoryHistory().history,
           visits: createMemoryVisits().dependencies,
@@ -846,6 +901,9 @@ describe("Google's return to sign-in", () => {
           return answer;
         },
         readSessionUserId: async () => undefined,
+        readSessionEmail: async () => undefined,
+        demoActivity: { readAll: async () => [] },
+        demoActivityEmail: undefined,
         profiles: createMemoryProfileStore().store,
         history: createMemoryHistory().history,
         visits: createMemoryVisits().dependencies,

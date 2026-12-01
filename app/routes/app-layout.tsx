@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
 import { demoAccountEmail } from "../account/account-api";
+import { loadDemoActivityAccess } from "../account/account-client";
 import { useAccount } from "../account/use-account";
 import { useDemoClicks } from "../account/use-demo-clicks";
 import { loadAccountBin } from "../projects/account-projects";
@@ -58,6 +59,22 @@ export default function AppLayout() {
       isCurrent = false;
     };
   }, [accountId, binReloadCount]);
+  // Whether this is Robin's own account, which has the demo activity link
+  // (AD #141). Asked once per account.
+  const [demoActivityAccess, setDemoActivityAccess] = useState<{
+    accountId: string;
+    canView: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!accountId) return;
+    let isCurrent = true;
+    void loadDemoActivityAccess().then((canView) => {
+      if (isCurrent) setDemoActivityAccess({ accountId, canView });
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [accountId]);
   const context: ScreenContext = {
     account,
     leaveRef,
@@ -85,6 +102,10 @@ export default function AppLayout() {
           account={account}
           binCount={
             binCount && binCount.accountId === accountId ? binCount.count : 0
+          }
+          canViewDemoActivity={
+            demoActivityAccess?.accountId === accountId &&
+            demoActivityAccess.canView
           }
           onBeforeLeave={async () =>
             (await leaveRef.current.onBeforeLeave?.()) ?? true

@@ -34,6 +34,13 @@ export const siteVisitPath = "/api/visit";
 // Where the demo reports what its visitor did (AD #140 Demo Visit Tracking).
 export const demoEventPath = "/api/demo/event";
 
+// The demo activity page (AD #141): every demo event, and whether the
+// signed-in account may see them, which only Robin's own account may.
+export const demoActivityPath = "/api/demo/activity";
+export const demoActivityAccessPath = "/api/demo/activity/access";
+
+export type DemoActivityAccessResponse = { canView: boolean };
+
 // What the demo reports. The entry kinds come from the site visit, not the
 // browser.
 export const demoEventKinds = [

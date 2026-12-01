@@ -10,6 +10,7 @@ import { AccountControl } from "./account/account-control";
 import type { Account } from "./account/use-account";
 import { AppearanceControl } from "./appearance-control";
 import {
+  ActivityIcon,
   BinScreenIcon,
   PeopleIcon,
   ProjectsIcon,
@@ -22,6 +23,9 @@ const screens = [
   // Deleted projects (AD #62 Delete Projects), only for an account, as signed
   // out there is no Bin.
   { path: "/bin", name: "Bin", Icon: BinScreenIcon },
+  // What demo visitors did (AD #141 Demo Activity Page), only for Robin's
+  // own account.
+  { path: "/demo-activity", name: "Demo activity", Icon: ActivityIcon },
 ] as const;
 
 export type MenuScreen = (typeof screens)[number]["path"];
@@ -53,6 +57,7 @@ export function AppMenu({
   current,
   account,
   binCount = 0,
+  canViewDemoActivity = false,
   onBeforeLeave,
   onLeaveFailed,
 }: {
@@ -60,6 +65,8 @@ export function AppMenu({
   account: Account;
   // The number of projects in the Bin, shown after its name when not zero.
   binCount?: number;
+  // Whether the account is Robin's, which sees the demo activity link.
+  canViewDemoActivity?: boolean;
   // Gets the screen ready to be left, false if the person chose to stay.
   onBeforeLeave: () => Promise<boolean>;
   onLeaveFailed?: () => void;
@@ -71,8 +78,10 @@ export function AppMenu({
   const isDemoAccount =
     account.view.kind === "signed-in" &&
     account.view.email === demoAccountEmail;
-  const shownScreens = screens.filter(
-    ({ path }) => path !== "/bin" || account.view.kind === "signed-in",
+  const shownScreens = screens.filter(({ path }) =>
+    path === "/bin"
+      ? account.view.kind === "signed-in"
+      : path !== "/demo-activity" || canViewDemoActivity,
   );
 
   return (

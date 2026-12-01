@@ -16,6 +16,8 @@ const localAccountVariables = [
   "VISIT_ALERT_IGNORE_LABELS",
   "VISIT_ALERT_COOLDOWN_MINUTES",
   "VISIT_ALERT_HOURLY_LIMIT",
+  // AD #141: the account that may see the demo activity page.
+  "DEMO_ACTIVITY_EMAIL",
 ];
 
 export default defineConfig({

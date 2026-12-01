@@ -3096,6 +3096,81 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   color: var(--red);
 }
 
+/* The demo activity page (AD #141 Demo Activity Page): plain, for Robin. Each
+   visitor is a card, its visits one after another, each with a compact table
+   of its events. */
+.demo-activity-visitor {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.demo-activity-visitor h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.demo-activity-visit {
+  margin-top: 1rem;
+}
+
+.demo-activity-visit h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.demo-activity-summary,
+.demo-activity-tours {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.demo-activity-tours {
+  padding-left: 1.25rem;
+}
+
+.demo-activity-events {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.85rem;
+}
+
+/* The same columns in every visit: the time and the page at fixed widths,
+   what happened in the rest. */
+.demo-activity-events th:first-child {
+  width: 12rem;
+}
+
+.demo-activity-events th:last-child {
+  width: 9rem;
+}
+
+.demo-activity-events th,
+.demo-activity-events td {
+  padding: 0.2rem 0.75rem 0.2rem 0;
+  border-bottom: 1px solid var(--card-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.demo-activity-events th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.demo-activity-time {
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.demo-activity-path {
+  overflow-wrap: anywhere;
+}
+
 /* The demo tour's bubble (AD #139 Demo Tour): driver.js's own, in the app's
    type and colours. "Skip tour" sits at the left of its footer. */
 .driver-popover.tour-popover {
