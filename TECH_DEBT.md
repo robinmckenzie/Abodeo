@@ -3,18 +3,6 @@
 Known shortcuts in the code that work today but should be cleaned up. Each
 entry says what the shortcut is and what to do about it.
 
-## Shared UI helpers live in feature components
-
-`project-images.tsx` imports textarea sizing from `task-list.tsx`, and
-`task-list.tsx` imports its animation capability check from `project-bar.tsx`.
-Move these helpers into small shared UI modules, keeping their behaviour.
-
-## Duplicated JSON request-body reader
-
-`project-handler.server.ts` and `people-handler.server.ts` each implement the
-same length check, byte reading, decoding and JSON parsing. Extract one reader
-that takes the byte limit, keeping each endpoint's responses.
-
 ## Shared server infrastructure lives in the profile module
 
 `account-profile.server.ts` owns the JSON responses, timeouts, error-code
