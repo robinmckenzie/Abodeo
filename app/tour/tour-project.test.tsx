@@ -37,7 +37,7 @@ function Window({ isNarrow }: { isNarrow: boolean }) {
 }
 
 const isCalendarShown = () =>
-  !document.querySelector(".due-date-picker")!.hasAttribute("hidden");
+  document.querySelector(".due-date-picker")!.closest("[inert]") === null;
 const isDayMarked = () =>
   document
     .querySelector(`[aria-label="${describeDueDate(findTourDueDate())}"]`)

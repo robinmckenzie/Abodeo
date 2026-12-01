@@ -127,13 +127,16 @@ function findTile(picker: "assignee" | "due-date") {
 }
 
 // Unfolds the calendar from its tile, or folds it, and waits until it is as
-// wanted. Where there are no tiles, it does nothing.
+// wanted and has stopped moving. Where there are no tiles, it does nothing.
 async function setTourCalendarOpen(isWanted: boolean, signal: AbortSignal) {
   const tile = findTile("due-date");
   if (!tile) return;
   const isAsWanted = () => isOpen(tile) === isWanted;
   if (!isAsWanted()) tile.click();
   await waitUntil(isAsWanted, signal);
+  const picker = findInWindow(".project-picker:has(.due-date-picker)");
+  // jsdom has no getAnimations.
+  await waitUntil(() => !picker?.getAnimations?.().length, signal);
 }
 
 // For the Due date step shown again without acting.

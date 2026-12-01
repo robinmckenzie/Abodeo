@@ -2199,18 +2199,13 @@ html:has(.app-layout) {
   }
 
   .project-window .project-form-side {
-    gap: 1rem;
+    gap: 0;
     margin-bottom: 1rem;
   }
 
-  .project-window .project-form-side > [hidden] {
-    display: none;
-  }
-
-  /* Only the tiles arrive in turn, as the pickers would each time they are
-     unfolded. */
-  .project-window .project-form-side > fieldset,
-  .project-window .project-form-side > fieldset .arrives-in-turn {
+  /* The pickers slide out instead of arriving in turn. */
+  .project-window .project-picker fieldset,
+  .project-window .project-picker .arrives-in-turn {
     animation: none;
   }
 }
@@ -2244,6 +2239,55 @@ html:has(.app-layout) {
 .project-tile-name {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* A picker slides out from under the tiles, pushing what follows down, and
+   back under them when folded: its row grows and shrinks, and it is held to
+   the row's lower edge. */
+.project-picker {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.project-picker[inert] {
+  grid-template-rows: 0fr;
+}
+
+.project-picker-contents {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+}
+
+/* Not once unfolded, where it would cut off the tour's dimming. */
+.project-picker[inert] > .project-picker-contents {
+  overflow: hidden;
+}
+
+.project-picker-contents > fieldset {
+  flex: none;
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .project-picker {
+    transition: grid-template-rows 0.4s ease-in-out;
+  }
+
+  .project-picker:not([inert]) > .project-picker-contents {
+    animation: keep-picker-clipped 0.4s;
+  }
+}
+
+/* Hides what is still under the tiles while a picker slides out. Reaches past
+   the sides, for the rings around what has focus. */
+@keyframes keep-picker-clipped {
+  from,
+  to {
+    clip-path: inset(0 -0.5rem);
+  }
 }
 
 /* Space the choice from the tasks input above it. */

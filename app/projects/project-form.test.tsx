@@ -410,8 +410,10 @@ describe("ProjectForm on a phone (AD #175)", () => {
   const dueDateTile = () => tile(/due date/i);
   const isOpen = (button: HTMLElement) =>
     button.getAttribute("aria-expanded") === "true";
-  const calendar = () => document.querySelector(".due-date-picker")!;
-  const list = () => document.querySelector(".assignee-list")!;
+  const isFolded = (selector: string) =>
+    document.querySelector(selector)!.closest("[inert]") !== null;
+  const isCalendarFolded = () => isFolded(".due-date-picker");
+  const isListFolded = () => isFolded(".assignee-list");
 
   // Keeps what is chosen, as the dashboard does.
   function PhoneForm({
@@ -466,8 +468,8 @@ describe("ProjectForm on a phone (AD #175)", () => {
   it("has no tiles and folds nothing where it is not narrow", () => {
     render(<PhoneForm onChange={vi.fn()} isNarrow={false} />);
     expect(document.querySelector(".project-tile")).toBeNull();
-    expect(list().hasAttribute("hidden")).toBe(false);
-    expect(calendar().hasAttribute("hidden")).toBe(false);
+    expect(isListFolded()).toBe(false);
+    expect(isCalendarFolded()).toBe(false);
   });
 
   it("shows the choices in tiles between the title and the notes", () => {
@@ -480,19 +482,19 @@ describe("ProjectForm on a phone (AD #175)", () => {
     const notes = screen.getByRole("textbox", { name: "Notes" });
     expect(follows(title, assigneeTile())).toBeTruthy();
     expect(follows(assigneeTile(), notes)).toBeTruthy();
-    expect(list().hasAttribute("hidden")).toBe(true);
-    expect(calendar().hasAttribute("hidden")).toBe(true);
+    expect(isListFolded()).toBe(true);
+    expect(isCalendarFolded()).toBe(true);
   });
 
   it("unfolds one picker at a time, and folds it on a second tap with nothing changed", () => {
     const onChange = renderPhoneForm();
     fireEvent.click(assigneeTile());
-    expect(list().hasAttribute("hidden")).toBe(false);
+    expect(isListFolded()).toBe(false);
     fireEvent.click(dueDateTile());
-    expect(list().hasAttribute("hidden")).toBe(true);
-    expect(calendar().hasAttribute("hidden")).toBe(false);
+    expect(isListFolded()).toBe(true);
+    expect(isCalendarFolded()).toBe(false);
     fireEvent.click(dueDateTile());
-    expect(calendar().hasAttribute("hidden")).toBe(true);
+    expect(isCalendarFolded()).toBe(true);
     expect(onChange).not.toHaveBeenCalled();
   });
 

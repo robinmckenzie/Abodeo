@@ -35,7 +35,6 @@ export function DueDatePicker({
   onChange,
   startDate = null,
   onActiveDateChange,
-  hidden,
   className,
   style,
 }: {
@@ -44,7 +43,6 @@ export function DueDatePicker({
   // The day to start from instead of the due date or today.
   startDate?: string | null;
   onActiveDateChange?: (date: string) => void;
-  hidden?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }) {
@@ -82,7 +80,6 @@ export function DueDatePicker({
     <fieldset
       className={["due-date-picker", className].filter(Boolean).join(" ")}
       style={style}
-      hidden={hidden}
     >
       <legend>Due date</legend>
       <div className="due-date-month">

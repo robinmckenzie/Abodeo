@@ -50,3 +50,20 @@ export function ProjectTiles({
     </div>
   );
 }
+
+// A picker that slides out from under the tiles, and back when folded. It
+// stays mounted, so that the calendar's month and a half-typed person last
+// while the project is open.
+export function FoldingPicker({
+  isOpen,
+  children,
+}: {
+  isOpen: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="project-picker" inert={!isOpen}>
+      <div className="project-picker-contents">{children}</div>
+    </div>
+  );
+}
