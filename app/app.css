@@ -2103,17 +2103,17 @@ html:has(.app-layout) {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The header adds no box, so that the Close button, over every row,
-     can stay in view all the way down the form. */
   /* The space above and below is the form's, as sticky parts stop short of
      the window's own. */
   .project-window .project-form {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    padding-block: var(--window-pad);
     grid-template-rows: repeat(4, auto);
+    padding-block: var(--window-pad);
   }
 
+  /* The header adds no box, so that the Close button, over every row,
+     can stay in view all the way down the form. */
   .project-window :is(.project-form-header, .project-form-close-area) {
     display: contents;
   }
