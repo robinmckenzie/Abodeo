@@ -30,6 +30,7 @@ import {
   type Task,
 } from "./tasks";
 import type { TaskDrafts } from "./task-drafts";
+import { useTouchDrag } from "./use-touch-drag";
 
 export type TaskChange = (tasks: Task[]) => Task[];
 
@@ -131,6 +132,11 @@ export function TaskList({
     null,
   );
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  // The task being carried by a finger, instead.
+  const [carriedId, setCarriedId] = useState<string | null>(null);
+  // The row of a carried task that has just been let go, until it slides from
+  // there to its new place.
+  const droppedRowRef = useRef<HTMLElement | null>(null);
   // Where a dragged task would go: before the task at this index, or at the
   // end.
   const [dropIndex, setDropIndex] = useState<number | null>(null);
@@ -225,6 +231,9 @@ export function TaskList({
         return { row, top, shift: top - row.offsetTop + findShift(row) };
       })
       .filter(({ shift }) => shift !== 0);
+    const droppedRow = droppedRowRef.current;
+    droppedRowRef.current = null;
+    if (droppedRow) droppedRow.style.transform = "";
     const slide = (
       row: HTMLElement,
       shift: number,
@@ -254,8 +263,12 @@ export function TaskList({
       wave.forEach(({ row, shift }, turn) => slide(row, shift, turn * stagger));
     }
     const moved = slides.find(({ row }) => row.dataset.taskId === movedId);
-    // Lifted above the others, which it waits on top of and then crosses.
-    if (moved) slide(moved.row, moved.shift, places * stagger, liftedLook);
+    // Lifted above the others, which it waits on top of and then crosses. One
+    // carried by a finger is nearly there, so does not wait.
+    if (moved) {
+      const delay = moved.row === droppedRow ? 0 : places * stagger;
+      slide(moved.row, moved.shift, delay, liftedLook);
+    }
   });
 
   // A title being edited wraps, and its box grows or shrinks to fit it.
@@ -439,6 +452,29 @@ export function TaskList({
     endDrag();
   };
 
+  const getTouchDragProps = useTouchDrag({
+    onStart: (id) => {
+      void finishEdit(true);
+      setCarriedId(id);
+    },
+    onPlace: (to, from) =>
+      setDropIndex(to === from ? null : to > from ? to + 1 : to),
+    onEnd: () => {
+      setCarriedId(null);
+      setDropIndex(null);
+    },
+    onDrop: async (id, to, row) => {
+      movedIdRef.current = id;
+      droppedRowRef.current = row;
+      await save((current) => moveTask(current, id, to));
+      // Unless it already slid to its new place.
+      if (droppedRowRef.current === row) {
+        droppedRowRef.current = null;
+        row.style.transform = "";
+      }
+    },
+  });
+
   return (
     <section
       className={className ? `task-section ${className}` : "task-section"}
@@ -469,6 +505,7 @@ export function TaskList({
             const classes = ["task"];
             if (task.isDone) classes.push("is-done");
             if (task.id === draggedId) classes.push("is-dragged");
+            if (task.id === carriedId) classes.push("is-carried");
             if (dropIndex === index) classes.push("drops-before");
             if (dropIndex === tasks.length && index === tasks.length - 1) {
               classes.push("drops-after");
@@ -515,6 +552,7 @@ export function TaskList({
                     setDraggedId(task.id);
                   }}
                   onDragEnd={endDrag}
+                  {...getTouchDragProps(task.id)}
                 >
                   <DragHandleIcon />
                 </span>

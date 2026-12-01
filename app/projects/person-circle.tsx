@@ -8,18 +8,22 @@ import { findInitials, findPersonColour } from "./person-initials";
 export function PersonCircle({
   people,
   id,
+  isSmall = false,
 }: {
   people: readonly Person[];
   id: string;
+  // Beside a name, rather than in place of one.
+  isSmall?: boolean;
 }) {
+  const className = isSmall ? "person-circle is-small" : "person-circle";
   const person = people.find((other) => other.id === id);
   if (!person) {
-    return <span className="person-circle is-unassigned" aria-hidden="true" />;
+    return <span className={`${className} is-unassigned`} aria-hidden="true" />;
   }
   const colour = findPersonColour(people, person) + 1;
   return (
     <span
-      className="person-circle"
+      className={className}
       data-initials={findInitials(person)}
       style={{ background: `var(--person-${colour})` }}
       aria-hidden="true"

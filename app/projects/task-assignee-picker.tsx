@@ -240,6 +240,7 @@ export function TaskAssigneePicker({
                 onClick={() => choose(person.id)}
               >
                 <AssigneeIcon isSelected={assigned === person.id} />
+                <PersonCircle people={people} id={person.id} isSmall />
                 <span>
                   {describePerson(person)}
                   {findSubtitle(person) && (
