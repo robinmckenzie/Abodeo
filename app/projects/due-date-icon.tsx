@@ -4,7 +4,6 @@
 // in the bar's name instead.
 import {
   findWeekday,
-  monthColours,
   monthNames,
   readCalendarDate,
 } from "./due-date";
@@ -16,7 +15,11 @@ export function DueDateIcon({ dueDate }: { dueDate: string }) {
   return (
     <span
       className="due-date-icon"
-      style={{ "--month-colour": monthColours[month] } as React.CSSProperties}
+      style={
+        {
+          "--month-colour": `var(--month-${month + 1})`,
+        } as React.CSSProperties
+      }
       aria-hidden="true"
     >
       <svg className="due-date-icon-rings" viewBox="0 0 72 8">

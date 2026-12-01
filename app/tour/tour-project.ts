@@ -113,7 +113,39 @@ export async function fillInTourProject({
     `${windowSelector} input[name="assignee"]`,
   );
   assignees[1]?.click();
+  // On a phone, shows the person in their tile, which the typing may have
+  // scrolled past.
+  findTile("assignee")?.scrollIntoView({ block: "center" });
 }
+
+// A tile that stands for a picker on a phone (AD #175 Project Window On
+// Phones), or nothing where the pickers are always shown.
+function findTile(picker: "assignee" | "due-date") {
+  return findInWindow<HTMLButtonElement>(
+    `[data-project-tile="${picker}"]`,
+  );
+}
+
+// Unfolds the calendar from its tile, or folds it, and waits until it is as
+// wanted and has stopped moving. Where there are no tiles, it does nothing.
+async function setTourCalendarOpen(isWanted: boolean, signal: AbortSignal) {
+  const tile = findTile("due-date");
+  if (!tile) return;
+  const isAsWanted = () => isOpen(tile) === isWanted;
+  if (!isAsWanted()) tile.click();
+  await waitUntil(isAsWanted, signal);
+  const picker = findInWindow(".project-picker:has(.due-date-picker)");
+  // jsdom has no getAnimations.
+  await waitUntil(() => !picker?.getAnimations?.().length, signal);
+}
+
+// For the Due date step shown again without acting.
+export const unfoldTourCalendar = (signal: AbortSignal) =>
+  setTourCalendarOpen(true, signal);
+
+// For Adding a project shown again without acting.
+export const foldTourCalendar = (signal: AbortSignal) =>
+  setTourCalendarOpen(false, signal);
 
 // The project's due date: the Friday before the Barn Dance, the first
 // Friday after today.
@@ -155,6 +187,7 @@ export async function chooseTourDueDate({
       `button[name="dueDate"][aria-label="${name}"]`,
     ) ?? undefined;
   await waitUntil(() => findInWindow(".due-date-picker"), signal);
+  await setTourCalendarOpen(true, signal);
   show();
   await pause(tourPace.settling, signal, hurried);
   if (!findDay()) {
@@ -163,7 +196,13 @@ export async function chooseTourDueDate({
     await pause(tourPace.settling, signal, hurried);
   }
   const day = findDay()!;
-  if (day.getAttribute("aria-pressed") !== "true") day.click();
+  if (day.getAttribute("aria-pressed") !== "true") {
+    day.click();
+    // On a phone, choosing a day folds the calendar, which stays open until
+    // the step ends. Pressed at once, before either is drawn, so that it does
+    // not flicker, and so whatever aria-expanded says.
+    findTile("due-date")?.click();
+  }
   await waitUntil(
     () => findDay()?.getAttribute("aria-pressed") === "true",
     signal,

@@ -7,6 +7,7 @@ import { requestSeedCalendarOnArrival } from "../account/demo-arrival";
 import { useDemoClicks } from "../account/use-demo-clicks";
 import { FadeTuningPanel } from "../fade-tuning-panel";
 import { KeyboardShortcuts } from "../keyboard-shortcuts";
+import { Logo } from "../logo";
 import {
   hasProjectsAttribute,
   hasOwnProjects,
@@ -14,7 +15,6 @@ import {
 } from "../projects/project-storage";
 import { TuningPanel } from "../tuning-panel";
 import getStartedButton from "../images/get-started-button.png";
-import logo from "../images/abodeo-home-logo.jpeg";
 
 export const meta: Route.MetaFunction = () => [
   { title: "Abodeo" },
@@ -75,12 +75,7 @@ export default function Home() {
     <main className="welcome">
       <FadeTuningPanel />
       <h1 ref={headingRef}>
-        <img
-          src={logo}
-          alt="Abodeo - Your home, sorted."
-          width={997}
-          height={868}
-        />
+        <Logo />
       </h1>
       {/* Loads the dashboard's code straight away, so that the crossfade
           starts as soon as the button is released. On release the button is

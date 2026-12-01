@@ -59,7 +59,7 @@ describe("Home", () => {
   it("shows the logo as the main heading", () => {
     renderHome();
     const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.querySelector("img")).toBe(
+    expect(heading.querySelector("[role=img]")).toBe(
       screen.getByRole("img", { name: "Abodeo - Your home, sorted." }),
     );
   });

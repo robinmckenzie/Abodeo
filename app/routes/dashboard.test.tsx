@@ -157,7 +157,7 @@ describe("Dashboard", () => {
   it("shows the small logo as the main heading", async () => {
     await renderDashboard();
     const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.querySelector("img")).toBe(
+    expect(heading.querySelector("[role=img]")).toBe(
       screen.getByRole("img", { name: "Abodeo - Your home, sorted." }),
     );
   });
@@ -1272,7 +1272,7 @@ describe("Dashboard due dates", () => {
       expect(icon()?.textContent).toBe("Friday16October");
       expect(
         (icon() as HTMLElement).style.getPropertyValue("--month-colour"),
-      ).toBe("#c8245c");
+      ).toBe("var(--month-10)");
       expect(icon()?.getAttribute("aria-hidden")).toBe("true");
       expect(
         bars()[0].querySelector(".project-bar-assignee + .due-date-icon"),

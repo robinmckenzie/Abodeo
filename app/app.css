@@ -2,20 +2,100 @@
    anything in the top layer gets them wherever it is rendered. */
 :root {
   /* Colours (AD #99): each used for one purpose, so that a change is made in
-     one place. */
-  --ink: #1a1a1a;
-  --ink-soft: #3a3833;
-  --paper: #fdfcf8;
-  --card: #fff;
-  --hover: #ece9e1;
-  --hover-red: #f8e9e6;
-  --row-tint: #f6f3ec;
-  --muted: #6b665c;
-  --red: #a12a2a;
-  --red-hover: #7e1f1f;
-  --outline: #cfc8b8;
-  --field-border: #ddd7c9;
-  --card-border: #e7e2d6;
+     one place. light-dark() holds the light value, then the dark one
+     (AD #172 Dark Mode). A colour with one value is the same in both. */
+  --ink: light-dark(#1a1a1a, #f0ede4);
+  --ink-soft: light-dark(#3a3833, #d6d1c4);
+  --paper: light-dark(#fdfcf8, #191815);
+  --card: light-dark(#fff, #242320);
+  --hover: light-dark(#ece9e1, #35332d);
+  --hover-red: light-dark(#f8e9e6, #3d2723);
+  --row-tint: light-dark(#f6f3ec, #2b2925);
+  --muted: light-dark(#6b665c, #aca698);
+  --red: light-dark(#a12a2a, #f0988f);
+  --red-hover: light-dark(#7e1f1f, #f7b8b1);
+  --outline: light-dark(#cfc8b8, #4f4b41);
+  --field-border: light-dark(#ddd7c9, #45413a);
+  --card-border: light-dark(#e7e2d6, #3a3731);
+  /* The page behind every screen but the welcome screen and the app's own. */
+  --page: light-dark(#fff, #191815);
+  --page-ink: var(--ink);
+  /* --paper and --card with no opacity, for fading out to nothing. */
+  --paper-clear: light-dark(rgb(253 252 248 / 0), rgb(25 24 21 / 0));
+  --card-clear: light-dark(rgb(255 255 255 / 0), rgb(36 35 32 / 0));
+  /* Borders of sign-in and of text fields that stand out more. */
+  --control-border: light-dark(#8a857a, #7a7568);
+  --divider: light-dark(#e4dfd2, #3a3731);
+  --faint: #a39d90;
+  --done-ink: light-dark(#8a8478, #9a9488);
+  --pending-ink: light-dark(#7a7568, #aca698);
+  --over-limit: light-dark(#8a1c1c, #ff9a90);
+  --error: light-dark(#fdecec, #43251f);
+  --error-border: light-dark(#d9777a, #a5544c);
+  --thumbnail: light-dark(#f6f3ec, #2b2925);
+  --thumbnail-border: light-dark(#d8d3c6, #4a463d);
+  --image-notes-border: light-dark(#d8d3c6, #4a463d);
+  --caption-box: light-dark(#fff, #191815);
+  --placeholder: #a39d90;
+  --account-panel: light-dark(#fdfcf8, #242320);
+  --spinner-track: light-dark(#e0dbcd, #45413a);
+  /* The due date's calendar page, and its strip for each month, January
+     first, following Robin's reference: muted blue, pink, red, green, coral
+     pink, light green, golden yellow, orange, brown, deep pink, purple and
+     deep blue. */
+  --date-icon-top: light-dark(#fff, #34322d);
+  --date-icon-foot: light-dark(#f2f0ea, #2b2925);
+  --date-icon-border: light-dark(#d9d4c7, #4a463d);
+  --date-icon-rings: #8a857a;
+  --month-ink: #fff;
+  --month-1: #4a78b5;
+  --month-2: #e88cc0;
+  --month-3: #d8261c;
+  --month-4: #2a9a32;
+  --month-5: #ee8a8a;
+  --month-6: #7dbd55;
+  --month-7: #e5b43a;
+  --month-8: #ec7816;
+  --month-9: #7a4a1f;
+  --month-10: #c8245c;
+  --month-11: #8a4f9f;
+  --month-12: #1f5ea8;
+  /* The photo viewer's box, the dimming behind it, and its arrows. */
+  --viewer: light-dark(#fff, #242320);
+  --viewer-ink: light-dark(#000, #f0ede4);
+  --backdrop-viewer: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.55));
+  --viewer-disc: light-dark(rgb(255 255 255 / 0.26), rgb(0 0 0 / 0.3));
+  --viewer-arrow-circle: light-dark(rgb(255 255 255 / 0.66), rgb(36 35 32 / 0.8));
+  --viewer-arrow-off: light-dark(rgb(107 102 92 / 0.35), rgb(172 166 152 / 0.4));
+  /* The keyboard shortcuts and tuning panels, and key caps. */
+  --panel-border: light-dark(#ddd, #3a3731);
+  --panel-note: light-dark(#666, #aca698);
+  --key: light-dark(#f7f5ef, #302e29);
+  --key-border: light-dark(#ccc, #57534a);
+  --key-pressed: light-dark(#e9e5da, #3d3a33);
+  /* Shadows: the colour only, as the offsets belong to each use. */
+  --shadow-account: light-dark(rgb(26 26 26 / 0.14), rgb(0 0 0 / 0.55));
+  --shadow-bar-hover: light-dark(rgb(26 26 26 / 0.06), rgb(0 0 0 / 0.35));
+  --shadow-date-icon: light-dark(rgb(26 26 26 / 0.08), rgb(0 0 0 / 0.35));
+  --shadow-lifted: light-dark(rgb(26 26 26 / 0.08), rgb(0 0 0 / 0.4));
+  --shadow-window: light-dark(rgb(26 26 26 / 0.18), rgb(0 0 0 / 0.6));
+  --shadow-floating-list: light-dark(rgb(26 26 26 / 0.12), rgb(0 0 0 / 0.5));
+  --shadow-message: light-dark(rgb(26 26 26 / 0.12), rgb(0 0 0 / 0.5));
+  --shadow-panel: light-dark(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.45));
+  --shadow-key-pressed: light-dark(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.5));
+  /* The dimming behind dialogs, and while files are dragged over. */
+  --backdrop: light-dark(rgb(26 26 26 / 0.22), rgb(0 0 0 / 0.55));
+  --backdrop-drop: light-dark(rgb(26 26 26 / 0.55), rgb(0 0 0 / 0.78));
+  --page-drop: light-dark(rgb(26 26 26 / 0.45), rgb(0 0 0 / 0.66));
+  /* The demo tour: driver.js's own colours, set here instead (see
+     .tour-popover), and its dimming. */
+  --tour-bubble: light-dark(#fff, #302e29);
+  --tour-button-ink: light-dark(#2d2d2d, #f0ede4);
+  --tour-button-hover: light-dark(#f7f7f7, #3d3a33);
+  --tour-progress: light-dark(#727272, #b5afa1);
+  --tour-shadow: light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.6));
+  --tour-dim: #000;
+  --tour-window-dim: rgb(0 0 0 / 0.7);
   /* Round icon buttons: the button, the icon in it, its line weight (in the
      icon's 20 units), and the gap between the button's edge and the circle
      drawn in it, which lines edges up. */
@@ -64,6 +144,45 @@
   text-size-adjust: 100%;
 }
 
+/* The appearance the person chose (appearance.ts). With no choice, the rule
+   above follows the device. */
+:root[data-appearance="light"] {
+  color-scheme: light;
+}
+
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+}
+
+/* What color-scheme cannot switch: which logo shows, the trim that hides the
+   white rim of the Get Started image on a dark page, and which way the wipe
+   between the appearances goes. */
+:root {
+  --in-light: block;
+  --in-dark: none;
+  --get-started-trim: none;
+  --wipe-to: to left;
+  --wipe-direction: reverse;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) {
+    --in-light: none;
+    --in-dark: block;
+    --get-started-trim: inset(2.6% 0.9% round 4px);
+    --wipe-to: to right;
+    --wipe-direction: normal;
+  }
+}
+
+:root[data-appearance="dark"] {
+  --in-light: none;
+  --in-dark: block;
+  --get-started-trim: inset(2.6% 0.9% round 4px);
+  --wipe-to: to right;
+  --wipe-direction: normal;
+}
+
 *,
 *::before,
 *::after {
@@ -72,23 +191,24 @@
 
 body {
   margin: 0;
-  background: #ffffff;
-  color: var(--ink);
+  background: var(--page);
+  color: var(--page-ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  body {
-    background: #111111;
-    color: #f2f2f2;
-  }
-}
-
-/* Matches the logo's own background, in dark mode as well, so that the
-   crossfade between the two screens has no change of colour. */
+/* The same on both screens, so that the crossfade between them has no change
+   of colour. In the light appearance it matches the logo's own background. */
 body:has(.welcome),
 body:has(.app-layout) {
   background: var(--paper);
   color: var(--ink);
+}
+
+:root .logo-light {
+  display: var(--in-light);
+}
+
+:root .logo-dark {
+  display: var(--in-dark);
 }
 
 .welcome {
@@ -289,6 +409,7 @@ body:has(.app-layout) {
   display: block;
   width: 100%;
   height: auto;
+  clip-path: var(--get-started-trim);
 }
 
 /* Only where the device can hover, so a tap on a phone does not leave the
@@ -338,13 +459,25 @@ body:has(.app-layout) {
 }
 
 /* The frame of every screen: a left-hand column with the logo, the account
-   area and the menu, then the screen's panel. The form's controls stay light
-   on the cream background in dark mode too. */
+   area and the menu, then the screen's panel. */
 .app-layout {
   position: relative;
-  color-scheme: light;
   display: grid;
   grid-template-columns: var(--side-column) minmax(0, 1fr);
+}
+
+/* The browser's own colour is too dark on a dark box. In the light appearance
+   it stays. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) ::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+  }
+}
+
+:root[data-appearance="dark"] ::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
 }
 
 /* Lower in priority than any class, so components set their own colours. */
@@ -545,7 +678,7 @@ body:has(.app-layout) {
   display: block;
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #8a857a;
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   background: transparent;
   text-align: center;
@@ -594,8 +727,8 @@ body:has(.app-layout) {
   width: min(22rem, calc(100vw - 2rem));
   padding: 1rem 1.15rem;
   border-radius: 12px;
-  background: var(--paper);
-  box-shadow: 0 6px 24px rgb(26 26 26 / 0.14);
+  background: var(--account-panel);
+  box-shadow: 0 6px 24px var(--shadow-account);
   color: var(--ink);
   line-height: 1.45;
 }
@@ -625,7 +758,7 @@ body:has(.app-layout) {
   flex: 1;
   min-width: 0;
   padding: 0.3rem 0.5rem;
-  border: 1px solid #8a857a;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   background: var(--card);
 }
@@ -728,7 +861,7 @@ body:has(.app-layout) {
   bottom: 0;
   height: var(--title-fade);
   z-index: -1;
-  background: linear-gradient(var(--paper), rgb(253 252 248 / 0));
+  background: linear-gradient(var(--paper), var(--paper-clear));
 }
 
 :root:has([data-sticky-titles]) {
@@ -843,7 +976,7 @@ html:has(.app-layout) {
 
 .project-bar:not(.is-expanded) > button:hover {
   border-color: var(--outline);
-  box-shadow: 0 2px 10px rgb(26 26 26 / 0.06);
+  box-shadow: 0 2px 10px var(--shadow-bar-hover);
 }
 
 .project-bar-text {
@@ -889,10 +1022,10 @@ html:has(.app-layout) {
   width: 4.5rem;
   margin-top: 0.25rem;
   padding-top: 0.5rem;
-  border: 1px solid #d9d4c7;
+  border: 1px solid var(--date-icon-border);
   border-radius: 6px;
-  background: linear-gradient(#fff, #f2f0ea);
-  box-shadow: 0 1px 2px rgb(26 26 26 / 0.08);
+  background: linear-gradient(var(--date-icon-top), var(--date-icon-foot));
+  box-shadow: 0 1px 2px var(--shadow-date-icon);
   color: var(--ink-soft);
   line-height: 1;
 }
@@ -904,7 +1037,7 @@ html:has(.app-layout) {
   width: 100%;
   height: 0.5rem;
   fill: none;
-  stroke: #8a857a;
+  stroke: var(--date-icon-rings);
   stroke-width: 1.1;
   stroke-linecap: round;
 }
@@ -933,7 +1066,7 @@ html:has(.app-layout) {
   padding: 0.1875rem 0;
   border-radius: 0 0 5px 5px;
   background: var(--month-colour);
-  color: #fff;
+  color: var(--month-ink);
   font-size: 0.5625rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -994,9 +1127,9 @@ html:has(.app-layout) {
   height: 3.9375rem;
   object-fit: cover;
   object-position: top;
-  border: 1px solid #d8d3c6;
+  border: 1px solid var(--thumbnail-border);
   border-radius: 8px;
-  background: #f6f3ec;
+  background: var(--thumbnail);
 }
 
 .project-bar-unsaved ~ .project-bar-thumbnail {
@@ -1010,7 +1143,7 @@ html:has(.app-layout) {
   border: 1px solid var(--outline);
   border-radius: 12px;
   background: var(--card);
-  box-shadow: 0 4px 18px rgb(26 26 26 / 0.08);
+  box-shadow: 0 4px 18px var(--shadow-lifted);
 }
 
 /* A new project's bar has no arrow, so it keeps a little less space below
@@ -1045,11 +1178,11 @@ html:has(.app-layout) {
   border-radius: 16px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgb(26 26 26 / 0.18);
+  box-shadow: 0 20px 60px var(--shadow-window);
 }
 
 .project-window::backdrop {
-  background: rgb(26 26 26 / 0.22);
+  background: var(--backdrop);
 }
 
 /* A third column for the tasks and appointments (AD #88) when the window is
@@ -1179,7 +1312,7 @@ html:has(.app-layout) {
 
 .assignee-list legend,
 .due-date-picker legend,
-.project-form-fields label {
+.project-form-fields label:where(:not(.assignee-option)) {
   margin-bottom: 0.375rem;
   padding: 0;
   color: var(--muted);
@@ -1238,10 +1371,10 @@ html:has(.app-layout) {
   gap: 8px;
   margin: 0;
   padding: 10px 12px 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
   background: var(--card);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  box-shadow: 0 2px 8px var(--shadow-panel);
 }
 
 .assignee-tuning-panel legend {
@@ -1269,11 +1402,11 @@ html:has(.app-layout) {
   z-index: 2;
   max-width: calc(13.5rem - 16px);
   padding: 8px 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  box-shadow: 0 2px 8px var(--shadow-panel);
   font-size: 12px;
 }
 
@@ -1313,10 +1446,10 @@ html:has(.app-layout) {
   display: block;
   min-width: 1.5rem;
   padding: 1px 5px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--key-border);
   border-radius: 4px;
-  background: #f7f5ef;
-  box-shadow: 0 1px 0 #ccc;
+  background: var(--key);
+  box-shadow: 0 1px 0 var(--key-border);
   font: inherit;
   font-weight: 600;
   text-align: center;
@@ -1324,8 +1457,8 @@ html:has(.app-layout) {
 
 .keyboard-shortcuts button:active kbd {
   transform: translateY(1px);
-  background: #e9e5da;
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.15);
+  background: var(--key-pressed);
+  box-shadow: inset 0 1px 2px var(--shadow-key-pressed);
 }
 
 .keyboard-shortcuts .is-current {
@@ -1507,6 +1640,11 @@ html:has(.app-layout) {
   grid-row: 1 / span 2;
 }
 
+/* Adds no box, except in a narrow window, where the title stays in view. */
+.project-form-title {
+  display: contents;
+}
+
 /* The look of a text box, date box or notes box, defined once. Each form sets
    its own font size. */
 .field {
@@ -1542,12 +1680,12 @@ html:has(.app-layout) {
   outline: none;
 }
 
-.project-form-main > input,
+.project-form-title > input,
 .project-form-main > textarea {
   margin-bottom: 1rem;
 }
 
-.project-form-main > input {
+.project-form-title > input {
   font-size: 1.0625rem;
   font-weight: 700;
 }
@@ -1649,7 +1787,7 @@ html:has(.app-layout) {
   place-items: center;
   width: 1rem;
   height: 1.75rem;
-  color: #a39d90;
+  color: var(--faint);
   cursor: grab;
 }
 
@@ -1676,7 +1814,7 @@ html:has(.app-layout) {
 }
 
 .task.is-done .task-title {
-  color: #8a8478;
+  color: var(--done-ink);
   text-decoration: line-through;
 }
 
@@ -1758,7 +1896,7 @@ html:has(.app-layout) {
   height: 1.6875rem;
   border-radius: 4px;
   object-fit: cover;
-  background: #f6f3ec;
+  background: var(--thumbnail);
 }
 
 /* Where picture files dragged over the page would go. */
@@ -1789,7 +1927,7 @@ html:has(.app-layout) {
 }
 
 .task-assignee.is-unassigned {
-  color: #a39d90;
+  color: var(--faint);
 }
 
 .task-assignee:is(:hover, [aria-expanded="true"]) {
@@ -1817,7 +1955,7 @@ html:has(.app-layout) {
   border: 1px solid var(--card-border);
   border-radius: 10px;
   background: var(--card);
-  box-shadow: 0 8px 28px rgb(26 26 26 / 0.12);
+  box-shadow: 0 8px 28px var(--shadow-floating-list);
   color: var(--ink);
 }
 
@@ -1940,6 +2078,218 @@ html:has(.app-layout) {
   opacity: 0.6;
 }
 
+/* On a phone (AD #175 Project Window On Phones) the window fills the screen,
+   in one column. The same width is in ui/use-is-narrow.ts, which puts the
+   assignees and calendar below the title, under their tiles, and the two must
+   be changed together. */
+@media (max-width: 50rem) {
+  .project-window {
+    --window-pad: 1rem;
+    --title-above: 0.5rem;
+    /* A field's height: its line, padding and borders. */
+    --title-field: calc(1.0625rem * 1.5 + 1.25rem + 2px);
+    --title-below: 1rem;
+    scrollbar-gutter: auto;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0 var(--window-pad);
+    border-radius: 0;
+  }
+
+  .project-window .project-form-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The space above and below is the form's, as sticky parts stop short of
+     the window's own. */
+  .project-window .project-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto);
+    padding-block: var(--window-pad);
+  }
+
+  /* The header adds no box, so that the Close button, over every row,
+     can stay in view all the way down the form. */
+  .project-window :is(.project-form-header, .project-form-close-area) {
+    display: contents;
+  }
+
+  .project-window .project-form-header:not(.has-autosave-note) h2 {
+    margin-bottom: 1rem;
+  }
+
+  .project-window .project-form-header h2 {
+    grid-area: 1 / 1;
+  }
+
+  .project-window .project-form-autosave {
+    grid-area: 2 / 1;
+  }
+
+  .project-window .project-form-body {
+    grid-area: 3 / 1;
+  }
+
+  .project-window .project-form-footer {
+    grid-area: 4 / 1;
+    flex-wrap: wrap;
+  }
+
+  /* Level with the title once both have stopped at the top. Above the
+     title's background. */
+  .project-window .project-form-close {
+    grid-area: 1 / 1 / -1 / 1;
+    justify-self: end;
+    align-self: start;
+    position: sticky;
+    top: calc(
+      var(--title-above) + (var(--title-field) - var(--icon-button-size)) / 2
+    );
+    z-index: 2;
+  }
+
+  /* The title stays at the top, with room for the Close button beside it,
+     and the rest passes under it. As on the Projects screen, the gap below
+     it is a fade, so that nothing is faded before it has moved up. Its
+     background reaches the window's sides. */
+  .project-window .project-form-title {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-top: -0.375rem;
+    padding: var(--title-above) calc(var(--icon-button-size) + 0.5rem)
+      var(--title-below) 0;
+  }
+
+  .project-window .project-form-title::before,
+  .project-window .project-form-title::after {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--window-pad));
+    right: calc(-1 * var(--window-pad));
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .project-window .project-form-title::before {
+    top: 0;
+    bottom: var(--title-below);
+    background: var(--card);
+  }
+
+  .project-window .project-form-title::after {
+    bottom: 0;
+    height: var(--title-below);
+    background: linear-gradient(var(--card), var(--card-clear));
+  }
+
+  .project-window .project-form-title > input {
+    display: block;
+    margin-bottom: 0;
+  }
+
+  /* Clear of the fade. */
+  .project-window .project-form-hint {
+    margin-top: 0;
+  }
+
+  .project-window .project-form-side {
+    gap: 0;
+    margin-bottom: 1rem;
+  }
+
+  /* The pickers slide out instead of arriving in turn. */
+  .project-window .project-picker fieldset,
+  .project-window .project-picker .arrives-in-turn {
+    animation: none;
+  }
+}
+
+/* On a phone, who has the project and when it is due, side by side under the
+   title. */
+.project-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.project-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 5.75rem;
+  padding: 0.625rem;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.project-tile[aria-expanded="true"] {
+  border-color: var(--ink);
+}
+
+.project-tile-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A picker slides out from under the tiles, pushing what follows down, and
+   back under them when folded: its row grows and shrinks, and it is held to
+   the row's lower edge. */
+.project-picker {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.project-picker[inert] {
+  grid-template-rows: 0fr;
+}
+
+.project-picker-contents {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+}
+
+/* Not once unfolded, where it would cut off the tour's dimming. */
+.project-picker[inert] > .project-picker-contents {
+  overflow: hidden;
+}
+
+.project-picker-contents > fieldset {
+  flex: none;
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .project-picker {
+    transition: grid-template-rows 0.4s ease-in-out;
+  }
+
+  .project-picker:not([inert]) > .project-picker-contents {
+    animation: keep-picker-clipped 0.4s;
+  }
+}
+
+/* Hides what is still under the tiles while a picker slides out. Reaches past
+   the sides, for the rings around what has focus. */
+@keyframes keep-picker-clipped {
+  from,
+  to {
+    clip-path: inset(0 -0.5rem);
+  }
+}
+
 /* Space the choice from the tasks input above it. */
 .project-form-footer:has(.project-form-message-actions) {
   margin-top: 1rem;
@@ -1963,6 +2313,42 @@ html:has(.app-layout) {
 ::view-transition-new(root) {
   animation-duration: 1s;
   animation-timing-function: ease-in;
+}
+
+/* The wipe between the light and dark appearances (appearance.ts): the new one
+   is uncovered over the old one, which stays still: dark from left to right,
+   and light from right to left. The mask's soft edge is a fifth of the page
+   wide. */
+@media (prefers-reduced-motion: no-preference) {
+  .is-wiping-appearance {
+    --wipe-duration: 0.5s;
+  }
+
+  .is-wiping-appearance::view-transition-group(root) {
+    animation-duration: var(--wipe-duration);
+  }
+
+  .is-wiping-appearance::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  .is-wiping-appearance::view-transition-new(root) {
+    mix-blend-mode: normal;
+    mask: linear-gradient(var(--wipe-to), #000 45.45%, transparent 54.55%) 0 0 /
+      220% 100% no-repeat;
+    animation: appearance-wipe var(--wipe-duration) ease-in-out
+      var(--wipe-direction) both;
+  }
+}
+
+@keyframes appearance-wipe {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
 }
 
 /* The fade-out snapshot is still, so the release is animated on the button's
@@ -2159,9 +2545,9 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   height: 5.25rem;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #d8d3c6;
+  border: 1px solid var(--thumbnail-border);
   border-radius: 8px;
-  background: #f6f3ec;
+  background: var(--thumbnail);
   cursor: zoom-in;
 }
 
@@ -2188,8 +2574,9 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   width: 100%;
   margin-top: 0.125rem;
   padding: 0.25rem 0.375rem;
-  border: 1px solid #d8d3c6;
+  border: 1px solid var(--image-notes-border);
   border-radius: 6px;
+  background: var(--caption-box);
   font: inherit;
   font-size: 0.875rem;
   resize: none;
@@ -2209,7 +2596,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .image-entry-count.is-over {
-  color: #8a1c1c;
+  color: var(--over-limit);
 }
 
 .image-viewer {
@@ -2218,7 +2605,13 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   padding: 0.75rem;
   border: 0;
   border-radius: 10px;
+  background: var(--viewer);
+  color: var(--viewer-ink);
   text-align: center;
+}
+
+.image-viewer::backdrop {
+  background: var(--backdrop-viewer);
 }
 
 /* With step buttons, the box stays clear of them: each is 1rem from the window's
@@ -2280,7 +2673,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   /* Over the page behind the dialog, so a blurred, lightened circle sets them
      apart from it. When the button is on, the arrow's circle is lighter than
      the disc around it; when it is off, the two are the same. */
-  background: rgb(255 255 255 / 0.26);
+  background: var(--viewer-disc);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   color: var(--muted);
@@ -2305,7 +2698,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
    would fade the disc too. */
 .image-viewer-previous[aria-disabled],
 .image-viewer-next[aria-disabled] {
-  color: rgb(107 102 92 / 0.35);
+  color: var(--viewer-arrow-off);
   cursor: default;
 }
 
@@ -2313,7 +2706,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
    page): 66% white over the disc's 26%. */
 .image-viewer-previous:not([aria-disabled]) circle,
 .image-viewer-next:not([aria-disabled]) circle {
-  fill: rgb(255 255 255 / 0.66);
+  fill: var(--viewer-arrow-circle);
 }
 
 .image-viewer-previous:hover:not([aria-disabled]) circle,
@@ -2363,7 +2756,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border: 1px solid var(--card-border);
   border-radius: 12px;
   background: var(--card);
-  box-shadow: 0 4px 18px rgb(26 26 26 / 0.12);
+  box-shadow: 0 4px 18px var(--shadow-message);
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
@@ -2375,8 +2768,8 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .floating-message.is-error {
-  border-color: #d9777a;
-  background: #fdecec;
+  border-color: var(--error-border);
+  background: var(--error);
 }
 
 .floating-message.is-fading {
@@ -2399,7 +2792,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .image-entry-spinner-track {
-  stroke: #e0dbcd;
+  stroke: var(--spinner-track);
 }
 
 .image-entry-spinner-arc {
@@ -2424,7 +2817,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 
 .image-entry-pending-size {
   margin: 0;
-  color: #7a7568;
+  color: var(--pending-ink);
   font-size: 0.8125rem;
 }
 
@@ -2446,7 +2839,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .projects-screen.is-drop-target .project-window::backdrop {
-  background: rgb(26 26 26 / 0.55);
+  background: var(--backdrop-drop);
 }
 
 .projects-screen.is-drop-target::after {
@@ -2454,7 +2847,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: rgb(26 26 26 / 0.45);
+  background: var(--page-drop);
   pointer-events: none;
 }
 
@@ -2544,6 +2937,47 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   stroke-width: var(--screen-icon-stroke-strong);
 }
 
+/* Light, dark, or the device's (AD #172 Dark Mode): one pill in three parts,
+   as wide as the account button. */
+.appearance {
+  width: 11.25rem;
+  margin-top: 1.25rem;
+  font-size: 0.8125rem;
+}
+
+.appearance p {
+  margin: 0 0 0.3rem 0.75rem;
+  color: var(--muted);
+}
+
+.appearance-choices {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--outline);
+  border-radius: 999px;
+}
+
+.appearance-choices button {
+  flex: 1;
+  padding: 0.2rem 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.appearance-choices button:hover {
+  color: var(--ink);
+}
+
+.appearance-choices button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* The people in Assigned To scroll when there are many, and the box to add
    someone sits below them. The height shows six and a half people (each row is
    2.375rem with its gap), so that the half row shows there is more to scroll to. */
@@ -2619,7 +3053,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 .people-panel h3 { margin: 0 0 0.75rem; font-size: 1.25rem; }
 .people-panel hr { border: 0; border-top: 1px solid var(--card-border); margin: 1.25rem 0 0.5rem; }
 .people-quick-add { display: flex; gap: 0.75rem; }
-.people-quick-add input { flex: 1; min-width: 0; width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #8a857a; border-radius: 6px; background: var(--card); }
+.people-quick-add input { flex: 1; min-width: 0; width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--control-border); border-radius: 6px; background: var(--card); }
 .people-panel .people-list { margin: 0.5rem 0 0; gap: 0.25rem; }
 .people-item { position: relative; border-radius: 8px; padding: 0.375rem; }
 .people-item:hover, .people-item.is-expanded { background: var(--row-tint); }
@@ -2636,7 +3070,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 .people-save-status { padding: 0.25rem 0.5rem 0.25rem 2.5rem; color: var(--muted); font-size: 0.8125rem; }
 .people-save-invalid, .people-save-failed { color: var(--red); }
 .people-save-status button { margin-left: 0.75rem; }
-.people-item .people-confirm { max-width: 420px; margin: 0.25rem 0 0.5rem auto; padding: 0.75rem; border: 1px solid #8a857a; border-radius: 6px; background: var(--card); justify-content: flex-end; }
+.people-item .people-confirm { max-width: 420px; margin: 0.25rem 0 0.5rem auto; padding: 0.75rem; border: 1px solid var(--control-border); border-radius: 6px; background: var(--card); justify-content: flex-end; }
 .people-confirm > div { display: flex; gap: 0.5rem; }
 .people-item.is-dragged { opacity: 0.4; }
 .people-item.drops-before::before, .people-item.drops-after::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: var(--muted); }
@@ -2684,7 +3118,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.625rem 0;
-  border-top: 1px solid #e4dfd2;
+  border-top: 1px solid var(--divider);
 }
 
 .appointment-entry .due-date-icon {
@@ -2746,11 +3180,11 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border-radius: 16px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgb(26 26 26 / 0.18);
+  box-shadow: 0 20px 60px var(--shadow-window);
 }
 
 .task-photos-dialog::backdrop {
-  background: rgb(26 26 26 / 0.22);
+  background: var(--backdrop);
 }
 
 .task-photos-dialog-body {
@@ -2790,12 +3224,12 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border-radius: 16px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgb(26 26 26 / 0.18);
+  box-shadow: 0 20px 60px var(--shadow-window);
 }
 
 .delete-dialog::backdrop,
 .confirm-dialog::backdrop {
-  background: rgb(26 26 26 / 0.22);
+  background: var(--backdrop);
 }
 
 .delete-dialog h2,
@@ -2880,6 +3314,81 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   color: var(--red);
 }
 
+/* The demo activity page (AD #141 Demo Activity Page): plain, for Robin. Each
+   visitor is a card, its visits one after another, each with a compact table
+   of its events. */
+.demo-activity-visitor {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.demo-activity-visitor h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.demo-activity-visit {
+  margin-top: 1rem;
+}
+
+.demo-activity-visit h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.demo-activity-summary,
+.demo-activity-tours {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.demo-activity-tours {
+  padding-left: 1.25rem;
+}
+
+.demo-activity-events {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.85rem;
+}
+
+/* The same columns in every visit: the time and the page at fixed widths,
+   what happened in the rest. */
+.demo-activity-events th:first-child {
+  width: 12rem;
+}
+
+.demo-activity-events th:last-child {
+  width: 9rem;
+}
+
+.demo-activity-events th,
+.demo-activity-events td {
+  padding: 0.2rem 0.75rem 0.2rem 0;
+  border-bottom: 1px solid var(--card-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.demo-activity-events th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.demo-activity-time {
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.demo-activity-path {
+  overflow-wrap: anywhere;
+}
+
 /* The demo tour's bubble (AD #139 Demo Tour): driver.js's own, in the app's
    type and colours. "Skip tour" sits at the left of its footer. */
 .driver-popover.tour-popover {
@@ -2888,6 +3397,8 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   max-width: 22rem;
   padding: 1.1rem 1.25rem;
   border-radius: 10px;
+  background-color: var(--tour-bubble);
+  box-shadow: 0 1px 10px var(--tour-shadow);
   color: var(--ink);
 }
 
@@ -2919,6 +3430,37 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border-radius: 4px;
   font-family: inherit;
   font-size: 0.85em;
+}
+
+/* The colours driver.js gives its own parts, from the shared ones. Its arrow
+   is a border with one side coloured: the one towards the bubble. */
+.tour-popover .driver-popover-progress-text {
+  color: var(--tour-progress);
+}
+
+.tour-popover .driver-popover-footer-btn {
+  background-color: var(--tour-bubble);
+  color: var(--tour-button-ink);
+}
+
+.tour-popover .driver-popover-footer-btn:is(:hover, :focus) {
+  background-color: var(--tour-button-hover);
+}
+
+.tour-popover .driver-popover-arrow-side-left {
+  border-left-color: var(--tour-bubble);
+}
+
+.tour-popover .driver-popover-arrow-side-right {
+  border-right-color: var(--tour-bubble);
+}
+
+.tour-popover .driver-popover-arrow-side-top {
+  border-top-color: var(--tour-bubble);
+}
+
+.tour-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--tour-bubble);
 }
 
 /* The footer's items never wrap: the bubble widens past its max-width
@@ -2973,7 +3515,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   border-radius: 1px;
   box-shadow:
     0 0 0 8px var(--card),
-    0 0 0 100vmax rgb(0 0 0 / 0.7);
+    0 0 0 100vmax var(--tour-window-dim);
 }
 
 /* The due date's Clear button rises above its calendar, so the margin is
@@ -2982,7 +3524,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   box-shadow:
     0 0 0 8px var(--card),
     0 -10px 0 8px var(--card),
-    0 0 0 100vmax rgb(0 0 0 / 0.7);
+    0 0 0 100vmax var(--tour-window-dim);
 }
 
 /* On More tasks, while the tour adds and assigns the tasks, which change
@@ -3017,6 +3559,13 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
    is chosen. */
 .driver-popover.tour-step-task-assigned {
   transition: left 0.4s ease-in-out;
+}
+
+/* Above the title that stays in view, which is below the Close button. */
+@media (max-width: 50rem) {
+  .project-window .driver-active-element {
+    z-index: 2;
+  }
 }
 
 /* A control offered as Next outside that part, such as Create beside the
@@ -3063,10 +3612,10 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   width: 1.5rem;
   height: 1.15rem;
   margin-bottom: 1px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--key-border);
   border-radius: 4px;
-  background: #f7f5ef;
-  box-shadow: 0 1px 0 #ccc;
+  background: var(--key);
+  box-shadow: 0 1px 0 var(--key-border);
 }
 
 .tour-popover .tour-key svg {
