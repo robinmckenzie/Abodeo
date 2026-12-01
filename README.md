@@ -7,6 +7,7 @@ with the prefix `AD`, such as `AD #3`.
 
 `AGENTS.md` holds the working instructions for agents and people, and links to
 the detailed rules in `docs/agents/`.
+`ARCHITECTURE.md` is a short map of how the app is built.
 ChatGPT also follows the shared `CHATGPT.md` in
 [project-starters](https://github.com/robinmckenzie/project-starters), which is
 not copied here.
