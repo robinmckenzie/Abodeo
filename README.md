@@ -752,6 +752,8 @@ push a copy of it under such a name, for example
 - The branch must contain the `Preview-*` rule in `vercel.json`, as any branch
   made from a `main` that has it does. A push whose last commit changes only
   `.review/` deploys nothing.
+- The branch needs a commit of its own. Pushing one at a commit Vercel has
+  already deployed, such as the tip of `main`, created no preview in AD #184.
 - To open it, go to the Vercel project's Deployments list and choose the
   deployment. The domain containing `-git-` follows the branch as more is pushed.
   The others are for that one deployment.
