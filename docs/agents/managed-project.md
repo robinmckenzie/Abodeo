@@ -13,3 +13,21 @@ Abodeo's own copy, imported by its CLAUDE.md. Copied from `project-starters/clau
 - Robin reviews a pull request's code with you: `C:/dev/project-starters/claude-home/guides/pr-walkthrough.md`
 - Robin says they are in, or going into, tweak mode: `C:/dev/project-starters/claude-home/guides/tweak-mode.md`
 - Running a Codex review, or finishing a plan or an implementation: `C:/dev/project-starters/claude-home/guides/codex-review-handover.md`
+
+## Carried over from the old global preferences
+
+Moved here when Robin's global preferences were slimmed down, so this project works as before.
+
+- Read ticket references loosely: `AD3`, `AD 3` and `AD #3` are the same ticket. Write the proper form, `AD #3`.
+- Follow each ticket reference you write with a two- or three-word summary of the ticket in Title Case, such as `AD #16 Simple Projects`, looking up the title if needed. Leave out the summary only where a tool needs the bare form, such as `Closes #16`. On GitHub, write a reference to another project's ticket as a link to it, because GitHub links a bare `#45` to issue 45 of the same repository.
+- When Robin reacts with surprise to an output's form or length (for example "Whoa, I was expecting something shorter"), give the shorter version and also briefly teach the convention behind the longer one. Robin may not know it and likes to learn such things. Keep the explanation to a sentence or two.
+- When suggesting a new session while work will carry on, suggest `/prompt-for-handover` first.
+- Number decisions on from the last one recorded on the ticket.
+
+### Read when
+
+- Writing a prompt for Robin to paste elsewhere, or step-by-step instructions for Robin, or any fenced copy box: `C:/dev/project-starters/claude-home/guides/copy-boxes-and-prompts.md`
+- Writing or editing `AGENTS.md`, `CLAUDE.md`, `CHATGPT.md` or a guide they link to: `C:/dev/project-starters/claude-home/guides/agent-instruction-files.md`
+- Planning sign-in or user accounts: `C:/dev/project-starters/claude-home/guides/google-sign-in.md`. Its defaults are Robin's decisions, so ask only its per-project questions or where the project differs.
+- Evaluating a tool, service or repository for Robin: `C:/dev/project-starters/claude-home/guides/evaluating-tools.md`
+- Deploying to Vercel or adding a Neon database, or helping Robin in either dashboard: `C:/dev/project-starters/guides/vercel-neon-deployment.md`
