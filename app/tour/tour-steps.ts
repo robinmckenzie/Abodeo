@@ -215,6 +215,7 @@ export const tourSteps: readonly TourStep[] = [
     title: "Over to you",
     description: [
       "<p>Explore freely. The two starting projects have images, and you can add your own.</p>",
+      "<p>The tour's project stays for you to explore. Restarting the tour deletes it.</p>",
       "<p>Press <kbd>E</kbd> to switch between opening projects in a window and in place.</p>",
       `<p>Abodeo's code is on <a href="${repositoryUrl}" target="_blank" rel="noreferrer">GitHub</a>, with its <a href="${repositoryUrl}/issues" target="_blank" rel="noreferrer">tickets</a>.</p>`,
       "<p>This is a demo account, so changes are not guaranteed to be kept.</p>",
