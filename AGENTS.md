@@ -4,6 +4,7 @@ Abodeo is an app for managing tasks and projects around the home.
 
 - Use hyphens (`-`) instead of em dashes in prose, documentation, and comments.
 - Refer to Robin as "Robin", not "the owner", in tickets, documentation and other written output.
+- Codex and ChatGPT: before doing anything else in a new thread, read `C:/dev/project-starters/CHATGPT.md` and follow it. Read it from disk each time; do not rely on a remembered copy. If you cannot read it, say so before continuing.
 
 ## Read when
 
