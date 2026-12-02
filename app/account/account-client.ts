@@ -9,13 +9,17 @@ import {
   accountSeedPath,
   accountStatusPath,
   authBasePath,
+  demoActivityAccessPath,
+  demoActivityPath,
   demoEventPath,
   type AccountProfileResponse,
+  type DemoActivityAccessResponse,
   type DemoEventReport,
   type AccountStatusResponse,
   type SeedSaveResponse,
   type SeedStatusResponse,
 } from "./account-api";
+import type { DemoActivityResponse } from "./demo-activity";
 
 export const requestTimeout = 8000;
 
@@ -274,5 +278,47 @@ export async function saveSeed(
     return readSavedSeed(response.ok ? await response.json() : undefined);
   } catch {
     return undefined;
+  }
+}
+
+// Whether the signed-in account may see the demo activity (AD #141), which
+// only Robin's may. False when it cannot be told.
+export async function loadDemoActivityAccess(fetchFn: Fetch = fetch) {
+  try {
+    const response = await sendRequest(fetchFn, demoActivityAccessPath);
+    const body: unknown = response.ok ? await response.json() : undefined;
+    return (
+      isRecord(body) &&
+      (body as Partial<DemoActivityAccessResponse>).canView === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+export type DemoActivityResult =
+  | { kind: "ready"; events: DemoActivityResponse["events"] }
+  | { kind: "not-allowed" }
+  | { kind: "unavailable" };
+
+// Every demo event, for Robin's account. Anyone else, signed in or not, is
+// not allowed.
+export async function loadDemoActivity(
+  fetchFn: Fetch = fetch,
+): Promise<DemoActivityResult> {
+  try {
+    const response = await sendRequest(fetchFn, demoActivityPath);
+    if (response.status === 401 || response.status === 403) {
+      return { kind: "not-allowed" };
+    }
+    const body: unknown = response.ok ? await response.json() : undefined;
+    const events = isRecord(body)
+      ? (body as Partial<DemoActivityResponse>).events
+      : undefined;
+    return Array.isArray(events)
+      ? { kind: "ready", events }
+      : { kind: "unavailable" };
+  } catch {
+    return { kind: "unavailable" };
   }
 }

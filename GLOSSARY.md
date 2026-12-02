@@ -9,6 +9,9 @@ The shared abodeodemo@gmail.com account that every demo visitor uses.
 **Demo event**:
 One thing a demo visitor did, kept for Robin: entering the demo, starting or restarting the tour, reaching a step, finishing or skipping it, or a click.
 
+**Demo visit**:
+One stretch of a demo visitor's events, as the demo activity page shows them: from an entry through `/demo`, or from the first event after 30 minutes without any, to the next.
+
 **Tour**:
 The walkthrough of Abodeo's parts, shown as an overlay with speech bubbles over the real screens.
 

@@ -79,9 +79,9 @@ const panelCss = `
   min-inline-size: 0;
   margin: 0;
   padding: 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
 }
 .fade-tuning-panel legend {
   font-weight: 700;

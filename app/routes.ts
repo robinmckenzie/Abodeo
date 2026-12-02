@@ -7,6 +7,7 @@ export default [
     route("dashboard", "routes/dashboard.tsx"),
     route("people", "routes/people.tsx"),
     route("bin", "routes/bin.tsx"),
+    route("demo-activity", "routes/demo-activity.tsx"),
   ]),
   // PROTOTYPE, throwaway: the discovery tutorial.
   route("discover", "routes/discover.tsx"),

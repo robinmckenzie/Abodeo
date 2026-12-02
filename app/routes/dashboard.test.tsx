@@ -27,6 +27,7 @@ import { refreshPeople } from "../projects/use-people";
 import { refreshProjects } from "../projects/use-projects";
 import { withAppLayout } from "../test-routes";
 import { tourPace } from "../tour/tour-page";
+import { readTourProjectId, rememberTourProjectId } from "../tour/tour-project";
 
 // jsdom has no modal dialogs, so the floating window's are stood in for.
 beforeAll(() => {
@@ -157,7 +158,7 @@ describe("Dashboard", () => {
   it("shows the small logo as the main heading", async () => {
     await renderDashboard();
     const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.querySelector("img")).toBe(
+    expect(heading.querySelector("[role=img]")).toBe(
       screen.getByRole("img", { name: "Abodeo - Your home, sorted." }),
     );
   });
@@ -1218,17 +1219,22 @@ describe("Dashboard", () => {
       ]);
     });
 
-    it("Restart tour removes only the tour's projects and runs the tour again", async () => {
+    it("Restart tour removes only the project the tour created, even renamed, and runs the tour again", async () => {
       savePeople("Sam", "Priya");
       await renderDashboard();
+      await addProject("Renamed tour project");
       await addProject("Bake for the Barn Dance");
-      await addProject("Kitchen");
+      const tourCreated = Object.keys(localStorage).find((key) =>
+        localStorage.getItem(key)!.includes("Renamed tour project"),
+      )!;
+      rememberTourProjectId(tourCreated.slice(projectKeyPrefix.length));
       cleanup();
       await renderDashboard({ restartTour: true });
       expect(await screen.findByText("Your projects")).toBeTruthy();
       expect(savedProjects().map((project) => project.title)).toEqual([
-        "Kitchen",
+        "Bake for the Barn Dance",
       ]);
+      expect(readTourProjectId()).toBeNull();
     });
   });
 });
@@ -1272,7 +1278,7 @@ describe("Dashboard due dates", () => {
       expect(icon()?.textContent).toBe("Friday16October");
       expect(
         (icon() as HTMLElement).style.getPropertyValue("--month-colour"),
-      ).toBe("#c8245c");
+      ).toBe("var(--month-10)");
       expect(icon()?.getAttribute("aria-hidden")).toBe("true");
       expect(
         bars()[0].querySelector(".project-bar-assignee + .due-date-icon"),

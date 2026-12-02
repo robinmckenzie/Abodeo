@@ -19,9 +19,11 @@ import {
   findSaveButton,
   findTaskSection,
   findTourProjectBar,
+  foldTourCalendar,
   openFirstTaskList,
   tourAppointmentAddedText,
   tourAppointmentFailedText,
+  unfoldTourCalendar,
   wasTourAppointmentAdded,
   type TourActionContext,
 } from "./tour-project";
@@ -43,6 +45,8 @@ export type TourStep = {
   // What the tour does the first time the step is reached in a run. It
   // shows the step itself, once the area it highlights is on the page.
   action?: (context: TourActionContext) => Promise<void>;
+  // What the tour does before the step is shown again without acting.
+  onShownAgain?: (signal: AbortSignal) => Promise<void>;
   // A control on the page that the visitor may press instead of Next, once
   // the step's action has finished. It does its own job, and the press
   // then moves on as Next would.
@@ -88,6 +92,7 @@ export const tourSteps: readonly TourStep[] = [
     againDescription:
       "A project starts with a title, a few notes, who it is for, and a first task. Here they are.",
     action: fillInTourProject,
+    onShownAgain: foldTourCalendar,
   },
   {
     id: "due-date",
@@ -105,6 +110,7 @@ export const tourSteps: readonly TourStep[] = [
       return describeTourDueDate();
     },
     action: chooseTourDueDate,
+    onShownAgain: unfoldTourCalendar,
     clickable: findCreateButton,
   },
   {
@@ -209,6 +215,7 @@ export const tourSteps: readonly TourStep[] = [
     title: "Over to you",
     description: [
       "<p>Explore freely. The two starting projects have images, and you can add your own.</p>",
+      "<p>The tour's project stays for you to explore. Restarting the tour deletes it.</p>",
       "<p>Press <kbd>E</kbd> to switch between opening projects in a window and in place.</p>",
       `<p>Abodeo's code is on <a href="${repositoryUrl}" target="_blank" rel="noreferrer">GitHub</a>, with its <a href="${repositoryUrl}/issues" target="_blank" rel="noreferrer">tickets</a>.</p>`,
       "<p>This is a demo account, so changes are not guaranteed to be kept.</p>",

@@ -28,24 +28,6 @@ export const weekdayNames = [
   "Sunday",
 ] as const;
 
-// The month strips' colours on the dashboard, following Robin's reference:
-// muted blue, pink, red, green, coral pink, light green, golden yellow,
-// orange, brown, deep pink, purple and deep blue.
-export const monthColours = [
-  "#4a78b5",
-  "#e88cc0",
-  "#d8261c",
-  "#2a9a32",
-  "#ee8a8a",
-  "#7dbd55",
-  "#e5b43a",
-  "#ec7816",
-  "#7a4a1f",
-  "#c8245c",
-  "#8a4f9f",
-  "#1f5ea8",
-] as const;
-
 // Month is 0 for January, as in Date.
 export type CalendarDate = { year: number; month: number; day: number };
 

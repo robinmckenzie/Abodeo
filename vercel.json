@@ -4,7 +4,8 @@
     "deploymentEnabled": {
       "**": false,
       "main": true,
-      "Prototype-*": true
+      "Prototype-*": true,
+      "Preview-*": true
     }
   },
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude).review'"

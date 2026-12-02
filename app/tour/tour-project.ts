@@ -70,11 +70,52 @@ function findInWindow<T extends Element>(selector: string) {
   return document.querySelector<T>(`${windowSelector} ${selector}`);
 }
 
+// The id of the project the tour created, kept in the browser so that
+// Restart tour and Back to the start delete that project and no other,
+// whatever the visitor has changed in it (AD #195 Restart Clears Tour
+// Project).
+const tourProjectIdKey = "abodeo-tour-project-id";
+
+export function readTourProjectId() {
+  try {
+    return localStorage.getItem(tourProjectIdKey);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberTourProjectId(id: string | null) {
+  try {
+    if (id === null) localStorage.removeItem(tourProjectIdKey);
+    else localStorage.setItem(tourProjectIdKey, id);
+  } catch {
+    // Without storage, Restart tour leaves the project.
+  }
+}
+
+// The projects with the tour's title before the tour created its own, so
+// that a visitor's project with that title is not taken for the tour's.
+let earlierTitledIds = new Set<string>();
+
+const listBars = () => [
+  ...document.querySelectorAll<HTMLButtonElement>("button[data-project-id]"),
+];
+
+const findNewTitledBar = () =>
+  listBars().find(
+    (bar) =>
+      bar.textContent?.includes(tourProject.title) &&
+      !earlierTitledIds.has(bar.dataset.projectId!),
+  );
+
 // The tour's project's bar in the projects list, if it is there.
 export function findTourProjectBar() {
-  return [
-    ...document.querySelectorAll<HTMLButtonElement>("button[data-project-id]"),
-  ].find((bar) => bar.textContent?.includes(tourProject.title));
+  const id = readTourProjectId();
+  const remembered =
+    id === null
+      ? undefined
+      : listBars().find((bar) => bar.dataset.projectId === id);
+  return remembered ?? findNewTitledBar();
 }
 
 // Add project's Create button, which the visitor may press instead of Next.
@@ -88,6 +129,11 @@ export async function fillInTourProject({
   signal,
   hurried,
 }: TourActionContext) {
+  earlierTitledIds = new Set(
+    listBars()
+      .filter((bar) => bar.textContent?.includes(tourProject.title))
+      .map((bar) => bar.dataset.projectId!),
+  );
   document.querySelector<HTMLButtonElement>("button.add-project")?.click();
   const title = await waitUntil(
     () => findInWindow<HTMLInputElement>('input[name="title"]'),
@@ -113,7 +159,37 @@ export async function fillInTourProject({
     `${windowSelector} input[name="assignee"]`,
   );
   assignees[1]?.click();
+  // On a phone, shows the person in their tile, which the typing may have
+  // scrolled past.
+  findTile("assignee")?.scrollIntoView({ block: "center" });
 }
+
+// A tile that stands for a picker on a phone (AD #175 Project Window On
+// Phones), or nothing where the pickers are always shown.
+function findTile(picker: "assignee" | "due-date") {
+  return findInWindow<HTMLButtonElement>(`[data-project-tile="${picker}"]`);
+}
+
+// Unfolds the calendar from its tile, or folds it, and waits until it is as
+// wanted and has stopped moving. Where there are no tiles, it does nothing.
+async function setTourCalendarOpen(isWanted: boolean, signal: AbortSignal) {
+  const tile = findTile("due-date");
+  if (!tile) return;
+  const isAsWanted = () => isOpen(tile) === isWanted;
+  if (!isAsWanted()) tile.click();
+  await waitUntil(isAsWanted, signal);
+  const picker = findInWindow(".project-picker:has(.due-date-picker)");
+  // jsdom has no getAnimations.
+  await waitUntil(() => !picker?.getAnimations?.().length, signal);
+}
+
+// For the Due date step shown again without acting.
+export const unfoldTourCalendar = (signal: AbortSignal) =>
+  setTourCalendarOpen(true, signal);
+
+// For Adding a project shown again without acting.
+export const foldTourCalendar = (signal: AbortSignal) =>
+  setTourCalendarOpen(false, signal);
 
 // The project's due date: the Friday before the Barn Dance, the first
 // Friday after today.
@@ -155,6 +231,7 @@ export async function chooseTourDueDate({
       `button[name="dueDate"][aria-label="${name}"]`,
     ) ?? undefined;
   await waitUntil(() => findInWindow(".due-date-picker"), signal);
+  await setTourCalendarOpen(true, signal);
   show();
   await pause(tourPace.settling, signal, hurried);
   if (!findDay()) {
@@ -163,7 +240,13 @@ export async function chooseTourDueDate({
     await pause(tourPace.settling, signal, hurried);
   }
   const day = findDay()!;
-  if (day.getAttribute("aria-pressed") !== "true") day.click();
+  if (day.getAttribute("aria-pressed") !== "true") {
+    day.click();
+    // On a phone, choosing a day folds the calendar, which stays open until
+    // the step ends. Pressed at once, before either is drawn, so that it does
+    // not flicker, and so whatever aria-expanded says.
+    findTile("due-date")?.click();
+  }
   await waitUntil(
     () => findDay()?.getAttribute("aria-pressed") === "true",
     signal,
@@ -171,8 +254,9 @@ export async function chooseTourDueDate({
 }
 
 // Presses Create, unless the visitor did, which closes the window once the
-// project is saved, and shows the step on the new project's bar. Acting
-// again after Back, with the project created and open, it closes it.
+// project is saved, remembers the project as the tour's, and shows the step
+// on the new project's bar. Acting again after Back, with the project
+// created and open, it closes it.
 export async function createTourProject({
   show,
   signal,
@@ -183,10 +267,11 @@ export async function createTourProject({
     if (create) create.click();
     else await closeProjectWindow(signal);
   }
-  await waitUntil(
+  const bar = await waitUntil(
     () => !document.querySelector(windowSelector) && findTourProjectBar(),
     signal,
   );
+  rememberTourProjectId(bar.dataset.projectId!);
   show();
 }
 
@@ -441,16 +526,13 @@ const isSettled = (section: Element) =>
 // appointment can be added: false when they cannot be shown, Google
 // Calendar has to be connected first, or no one is signed in.
 export async function waitForAppointments(signal: AbortSignal) {
-  const section = await waitUntil(
-    () => {
-      const found = findAppointmentsSection();
-      return found && isSettled(found) && found;
-    },
-    signal,
-  );
+  const section = await waitUntil(() => {
+    const found = findAppointmentsSection();
+    return found && isSettled(found) && found;
+  }, signal);
   return Boolean(
     section.querySelector('[role="group"][aria-label="New appointment"]') ??
-      findAddAppointmentButton(),
+    findAddAppointmentButton(),
   );
 }
 

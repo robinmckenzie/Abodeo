@@ -79,7 +79,7 @@ export function SwapIcon() {
   );
 }
 
-// The icons of the three screens, in the menu and beside each screen's title.
+// The icons of the screens, in the menu and beside each screen's title.
 // Not circled: they name a place, not an action. The line weight is set in
 // app.css.
 function ScreenIcon({
@@ -113,6 +113,15 @@ export function PeopleIcon() {
   return (
     <ScreenIcon name="people">
       <path d="M8.2 6.6a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4M5 14c0-1.9 1.4-3 3.2-3s3.2 1.1 3.2 3M12.6 7.2a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8M12.8 11.2c1.4 0 2.4 1 2.4 2.8" />
+    </ScreenIcon>
+  );
+}
+
+// A list of lines, for Robin's demo activity page (AD #141).
+export function ActivityIcon() {
+  return (
+    <ScreenIcon name="activity">
+      <path d="M5.5 7h1M8.5 7h6M5.5 10h1M8.5 10h6M5.5 13h1M8.5 13h4" />
     </ScreenIcon>
   );
 }

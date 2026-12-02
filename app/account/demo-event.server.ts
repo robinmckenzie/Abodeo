@@ -4,6 +4,7 @@
 // emailed to Robin, with no cooldown or hourly limit, unless the label is one
 // of Robin's own.
 import { demoEventKinds, type DemoEventKind } from "./account-api";
+import { describeDemoEvent, describeDemoStep } from "./demo-activity";
 import type { HistoryDatabase } from "./account-history.server";
 import {
   accountStoreTimeout,
@@ -131,49 +132,26 @@ export function readDemoEvent(
   };
 }
 
-function describeStep(event: DemoEvent) {
-  const name = event.stepName ? ` (${event.stepName})` : "";
-  return `step ${event.stepNumber} of ${event.stepCount}${name}`;
-}
-
-// The subject's ending, such as "step 3 of 12 (Due date)", and the sentence
-// that opens the email.
-function describeEvent(event: DemoEvent) {
+// The sentence that opens the email. The subject ends with the event as the
+// demo activity page (AD #141) describes it, such as "step 3 of 12 (Due date)".
+function describeSentence(event: DemoEvent) {
   switch (event.kind) {
     case "entry_new":
-      return { what: "opened the demo", sentence: "A new visitor opened the demo." };
+      return "A new visitor opened the demo.";
     case "entry_returning":
-      return {
-        what: "came back to the demo",
-        sentence: "A returning visitor opened the demo again.",
-      };
+      return "A returning visitor opened the demo again.";
     case "tour_start":
-      return { what: "started the tour", sentence: "The visitor started the tour." };
+      return "The visitor started the tour.";
     case "tour_restart":
-      return {
-        what: "restarted the tour",
-        sentence: "The visitor restarted the tour from the menu.",
-      };
+      return "The visitor restarted the tour from the menu.";
     case "step":
-      return {
-        what: describeStep(event),
-        sentence: `The visitor reached ${describeStep(event)} of the tour.`,
-      };
+      return `The visitor reached ${describeDemoStep(event)} of the tour.`;
     case "tour_finished":
-      return {
-        what: "finished the tour",
-        sentence: "The visitor finished the tour, pressing Done on its last step.",
-      };
+      return "The visitor finished the tour, pressing Done on its last step.";
     case "tour_skipped":
-      return {
-        what: `skipped the tour at ${describeStep(event)}`,
-        sentence: `The visitor skipped the tour at ${describeStep(event)}.`,
-      };
+      return `The visitor skipped the tour at ${describeDemoStep(event)}.`;
     case "click":
-      return {
-        what: `clicked ${event.target}`,
-        sentence: `The visitor clicked ${event.target}.`,
-      };
+      return `The visitor clicked ${event.target}.`;
   }
 }
 
@@ -185,12 +163,11 @@ export function formatDemoAlert(
   place: DemoPlace,
   occurredAt: Date,
 ) {
-  const { what, sentence } = describeEvent(event);
   const where = [place.city, place.country].filter(Boolean).join(", ");
   return {
-    subject: `Abodeo demo - ${event.label || "Unknown visitor"} - ${what}`,
+    subject: `Abodeo demo - ${event.label || "Unknown visitor"} - ${describeDemoEvent(event)}`,
     text: [
-      sentence,
+      describeSentence(event),
       `Label: ${event.label || "none"}`,
       `Visitor word: ${event.word || "none"}`,
       `Page: ${event.page || "unknown"}`,

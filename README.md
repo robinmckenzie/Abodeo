@@ -7,6 +7,7 @@ with the prefix `AD`, such as `AD #3`.
 
 `AGENTS.md` holds the working instructions for agents and people, and links to
 the detailed rules in `docs/agents/`.
+`ARCHITECTURE.md` is a short map of how the app is built.
 ChatGPT also follows the shared `CHATGPT.md` in
 [project-starters](https://github.com/robinmckenzie/project-starters), which is
 not copied here.
@@ -50,7 +51,9 @@ tuning panels, stay in the browser either way.
   (`app/account/*.server.ts`). Every address under `/api` goes to the resource route
   `app/routes/api.ts`, which serves Better Auth's Google endpoints, `/api/account/status`
   (whether sign-in is configured), `/api/account/profile` (the preferred name), `/api/account/activity` (see
-  [Sign-in history](#sign-in-history)), `/api/projects` (see
+  [Sign-in history](#sign-in-history)), `/api/demo/activity` and
+  `/api/demo/activity/access` (whether the signed-in account may see it, for the menu link; see
+  [Demo activity page](#demo-activity-page-ad-141)), `/api/projects` (see
   [Projects while signed in](#projects-while-signed-in)) and the Calendar
   endpoints `/api/calendar/test-appointment`, `/api/calendar/callback`,
   `/api/calendar/connection` and `/api/calendar/appointments` (see
@@ -452,6 +455,29 @@ order by occurred_at desc
 limit 200;
 ```
 
+### Demo activity page (AD #141)
+
+`/demo-activity` shows Robin what each demo visitor did, from [`demo_event`](#demo-visit-tracking-ad-140).
+It is read-only. Only the account whose email is `DEMO_ACTIVITY_EMAIL` can see it, and only that
+account has "Demo activity" in the menu. Anyone else, signed in or not, including the demo
+account, is told that only Robin can see it, and `/api/demo/activity` gives them 401 or 403 with
+no events. Without the setting nobody can see it.
+
+- **Visitors**: one per random word, the most recently active first, headed by the word and the
+  labels it used in order, such as `qwertyui - Moodys, then Bob`. Events with no word are one
+  visitor, "No word".
+- **Visits**: oldest first. A visit starts at an entry through `/demo`, or at the first event
+  after 30 minutes without any (provisional, in `app/account/demo-activity.ts`), so a visitor who
+  comes back later without `/demo` has a visit of their own.
+- Each visit gives its start, length, how it began (new visitor, returning, or no entry), its
+  labels and its number of clicks; for each run of the tour, the furthest step and how it ended
+  (finished, skipped at a step, or no ending); then every event, with its time and page.
+- Times are in the browser's own time zone, with seconds. Everything is shown, Robin's own labels
+  and `Test` included, read in one query each time the page opens.
+- Set `DEMO_ACTIVITY_EMAIL` to Robin's Google address, the one Robin signs in with, in Vercel
+  (Production) and in `.env.local`. Case does not matter. It is not a secret, but the repository
+  is public, so it is kept only there.
+
 ### Calendar test
 
 The account panel's "Create test appointment" proves that Abodeo can add appointments to Google
@@ -681,8 +707,10 @@ for a Vercel login, because the project uses Vercel's Standard Protection.
 - The Production environment has the sign-in variables listed under
   [Sign-in](#sign-in). Without them the app still works, with sign-in
   reported as unavailable.
-- `main` is the production branch. `vercel.json` turns off deployment for every
-  other branch, so pushing a branch or opening a pull request deploys nothing.
+- `main` is the production branch. `vercel.json` also deploys branches whose
+  name starts with `Preview-`, as [previews](#previews), and turns off
+  deployment for every other branch, so pushing one or opening a pull request
+  from it deploys nothing.
 
 ### Setting up the Vercel project
 
@@ -690,8 +718,8 @@ This was done once, and is only needed again if the project is recreated.
 Importing deploys straight away, so Robin approves the first deployment before
 it starts.
 
-1. Make sure `main` contains `vercel.json`, so that only `main` deploys from the
-   start.
+1. Make sure `main` contains `vercel.json`, so that only `main` and `Preview-` branches deploy
+   from the start.
 2. In Vercel, choose Add New, then Project, and import `robinmckenzie/Abodeo`
    from GitHub, giving Vercel's GitHub app access to the repository if asked.
 3. Choose Robin's Hobby team and the project name `abodeo`. Keep the detected
@@ -713,6 +741,27 @@ it starts.
   needs Robin's approval first.
 - A page opened before a deployment keeps running the old code until it is
   reloaded, so check a new deployment in a fresh window.
+
+### Previews
+
+Pushing a branch whose name starts with `Preview-` (with a capital P) deploys it
+to its own address, leaving production as it is. To preview a ticket's branch,
+push a copy of it under such a name, for example
+`git push origin 170-Living-House:Preview-170-Living-House`.
+
+- The branch must contain the `Preview-*` rule in `vercel.json`, as any branch
+  made from a `main` that has it does. A push whose last commit changes only
+  `.review/` deploys nothing.
+- The branch needs a commit of its own. Pushing one at a commit Vercel has
+  already deployed, such as the tip of `main`, created no preview in AD #184.
+- To open it, go to the Vercel project's Deployments list and choose the
+  deployment. The domain containing `-git-` follows the branch as more is pushed.
+  The others are for that one deployment.
+- Previews ask for a Vercel login. To show one to somebody without access, use
+  Share on the deployment to make a link. The Hobby plan may limit how many.
+- Previews have no sign-in and do not use production's database. Projects are
+  kept in the browser, separately for each address.
+- Delete the branch on GitHub when it is no longer needed.
 
 ### Checking a deployment
 

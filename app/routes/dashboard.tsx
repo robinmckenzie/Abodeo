@@ -31,10 +31,8 @@ import {
   DeleteProjectDialog,
   type DeleteMode,
 } from "../projects/delete-project-dialog";
-import {
-  FloatingMessages,
-  useFloatingMessages,
-} from "../ui/floating-messages";
+import { FloatingMessages, useFloatingMessages } from "../ui/floating-messages";
+import { useIsNarrow } from "../ui/use-is-narrow";
 import {
   areAllTypesUnsupported,
   noProjectOpenMessage,
@@ -103,7 +101,7 @@ import {
 import { useBarThumbnails } from "../projects/use-bar-thumbnails";
 import { reportDemoEvent } from "../account/account-client";
 import { useTour } from "../tour/tour";
-import { tourProject } from "../tour/tour-project";
+import { readTourProjectId, rememberTourProjectId } from "../tour/tour-project";
 
 export const meta: Route.MetaFunction = () => [
   { title: "Dashboard - Abodeo" },
@@ -205,6 +203,7 @@ export default function Dashboard() {
   const mainRef = useRef<HTMLElement>(null);
   const presentation = usePresentation();
   const isInPlace = presentation === "in-place";
+  const isNarrow = useIsNarrow();
   const [open, setOpen] = useState<OpenProject | null>(null);
   const [deletion, setDeletion] = useState<Deletion | null>(null);
   // In place, projects left open when another was opened, kept as they were
@@ -327,7 +326,8 @@ export default function Dashboard() {
         if (!isSaved) losses.push("changes to the project that were not saved");
       }
     }
-    if (taskDrafts.hasUnaddedText()) losses.push("tasks typed but not yet added");
+    if (taskDrafts.hasUnaddedText())
+      losses.push("tasks typed but not yet added");
     // Projects closed earlier whose changes are still on their way or
     // failed.
     if (pendingKeysRef.current.size > 0 || sendingRef.current > 0) {
@@ -1035,15 +1035,16 @@ export default function Dashboard() {
   const readyPeople = people.view.status === "ready" ? people.view : null;
   if (tour === "waiting" && isShowingList && readyPeople) setTour("running");
 
-  // Deletes for good every project with the tour's title, for Back to the
-  // tour's start and for Restart tour. An account's project goes to the Bin
-  // and straight out of it, as only a binned project can be deleted for
-  // good. The Bin's count is left as it was, so that it does not rise and
-  // fall. A project that cannot be deleted is left.
+  // Deletes for good the project the tour created, whatever the visitor has
+  // changed in it, for Back to the tour's start and for Restart tour (AD #195
+  // Restart Clears Tour Project). An account's project goes to the Bin and
+  // straight out of it, as only a binned project can be deleted for good.
+  // The Bin's count is left as it was, so that it does not rise and fall. A
+  // project that cannot be deleted is left.
   const removeTourProjects = async () => {
-    const tourProjects = list.filter(
-      (project) => project.title === tourProject.title,
-    );
+    const tourId = readTourProjectId();
+    rememberTourProjectId(null);
+    const tourProjects = list.filter((project) => project.id === tourId);
     for (const { id } of tourProjects) {
       if (view.kind === "browser") {
         deleteStoredProject(id);
@@ -1250,6 +1251,7 @@ export default function Dashboard() {
       onClose={closeOpenProject}
       onDelete={open.id !== null ? startDelete : undefined}
       hasCloseButton={!isInPlace}
+      isNarrow={!isInPlace && isNarrow}
       images={
         open.id !== null && (
           <ProjectImages
@@ -1379,7 +1381,9 @@ export default function Dashboard() {
       <ScreenPanel
         title="Projects"
         icon={<ProjectsIcon />}
-        className={isDropTarget ? "projects-screen is-drop-target" : "projects-screen"}
+        className={
+          isDropTarget ? "projects-screen is-drop-target" : "projects-screen"
+        }
         ref={mainRef}
         tabIndex={-1}
         isTitleInert={isAddingInPlace}
