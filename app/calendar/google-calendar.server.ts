@@ -71,6 +71,15 @@ export type GoogleCalendar = {
     calendarId: string,
     property?: { name: string; value: string },
   ): Promise<CalendarEventRecord[]>;
+  // Replaces the whole event, so a field left out is cleared. "not-found"
+  // when Google answers 404 or 410.
+  updateEvent(
+    accessToken: string,
+    calendarId: string,
+    eventId: string,
+    event: CalendarEvent,
+  ): Promise<CalendarEventRecord | "not-found">;
+  // An event Google no longer has (404 or 410) counts as deleted.
   deleteEvent(
     accessToken: string,
     calendarId: string,
@@ -178,6 +187,9 @@ export function createGoogleCalendar(
       isMissingPermission,
     );
   };
+  // Google answers 410 for an event deleted a while ago, 404 otherwise.
+  const isGone = (response: Response) =>
+    response.status === 404 || response.status === 410;
   const calendarPath = (calendarId: string) =>
     `/calendars/${encodeURIComponent(calendarId)}`;
   const eventPath = (calendarId: string, eventId: string) =>
@@ -247,12 +259,26 @@ export function createGoogleCalendar(
       }
       throw new GoogleCalendarError("google_too_many_pages");
     },
+    async updateEvent(accessToken, calendarId, eventId, event) {
+      const response = await send(
+        accessToken,
+        eventPath(calendarId, eventId),
+        "PUT",
+        event,
+      );
+      if (isGone(response)) return "not-found";
+      if (!response.ok) throw await fail(response);
+      const updated = readEvent(await response.json().catch(() => undefined));
+      if (!updated) throw new GoogleCalendarError("google_no_event_id");
+      return updated;
+    },
     async deleteEvent(accessToken, calendarId, eventId) {
       const response = await send(
         accessToken,
         eventPath(calendarId, eventId),
         "DELETE",
       );
+      if (isGone(response)) return;
       if (!response.ok) throw await fail(response);
     },
     async deleteCalendar(accessToken, calendarId) {

@@ -6,7 +6,9 @@
 // - GET calendarConnectionPath says whether the token is good enough to open
 //   the appointment form;
 // - GET calendarAppointmentsPath?projectId= lists the project's appointments;
-// - POST calendarAppointmentsPath adds one.
+// - POST calendarAppointmentsPath adds one;
+// - PUT calendarAppointmentsPath replaces one, and DELETE deletes one (AD #72
+//   Edit And Delete Appointments), each naming its project and event.
 // Like the projects endpoints, each names the account the page works for.
 // Neither the token nor Google's response bodies are logged.
 // The demo account's token comes from its stored access when the cookie has
@@ -73,6 +75,55 @@ function isTokenRefused(error: unknown) {
   );
 }
 
+// Google's event IDs are letters, digits and, for a repeating event's
+// occurrences, an underscore and a time.
+function isEventId(value: unknown): value is string {
+  return typeof value === "string" && /^[\w-]{1,1024}$/.test(value);
+}
+
+// The event for Google from the form's fields in a request body, or
+// undefined if they are not valid. The whole event is sent, so that an edit
+// overwrites any change made in Google.
+function readEvent(
+  body: Record<string, unknown>,
+  projectId: string,
+  timeZone: string | null,
+): CalendarEvent | undefined {
+  const { title, notes, allDay, start, end } = body;
+  if (
+    typeof title !== "string" ||
+    typeof notes !== "string" ||
+    typeof allDay !== "boolean" ||
+    typeof start !== "string" ||
+    typeof end !== "string"
+  ) {
+    return undefined;
+  }
+  const fields = validateAppointmentFields({
+    title,
+    notes,
+    allDay,
+    start,
+    end,
+  });
+  // A timed appointment needs the browser's time zone to be placed.
+  if (!fields.ok || (!allDay && timeZone === null)) return undefined;
+  const value = fields.value;
+  const placeTime = (wallTime: string) => ({
+    dateTime: `${wallTime}:00`,
+    ...(timeZone ? { timeZone } : {}),
+  });
+  return {
+    summary: value.title,
+    description: value.notes,
+    extendedProperties: {
+      private: { [appointmentProjectProperty]: projectId },
+    },
+    start: value.allDay ? { date: value.start } : placeTime(value.start),
+    end: value.allDay ? { date: value.end } : placeTime(value.end),
+  };
+}
+
 function readTime(time: CalendarEvent["start"]) {
   return "date" in time ? time.date : time.dateTime;
 }
@@ -105,13 +156,14 @@ export async function handleAppointmentRequest(
   } = dependencies;
   const url = new URL(request.url);
   const isConnection = url.pathname === calendarConnectionPath;
-  const isWrite = request.method === "POST" && !isConnection;
+  const isWrite =
+    !isConnection && ["POST", "PUT", "DELETE"].includes(request.method);
   if (request.method !== "GET" && !isWrite) {
     return respondWithError(405, "method_not_allowed");
   }
   if (isWrite) {
     // A form on another site cannot send JSON or the account header, so this
-    // stops other sites adding appointments, as for the other endpoints.
+    // stops other sites changing appointments, as for the other endpoints.
     const origin = request.headers.get("Origin");
     if (origin !== null && origin !== url.origin) {
       return respondWithJson(403, { error: "forbidden" });
@@ -216,29 +268,18 @@ export async function handleAppointmentRequest(
     } catch {
       return respondWithError(400, "invalid_request");
     }
-    const { projectId, title, notes, allDay, start, end } = body;
-    const timeZone = normaliseTimeZone(body.timeZone);
+    const { projectId, eventId } = body;
+    const isDelete = request.method === "DELETE";
+    const isUpdate = request.method === "PUT";
     if (
       !isProjectId(projectId) ||
-      typeof title !== "string" ||
-      typeof notes !== "string" ||
-      typeof allDay !== "boolean" ||
-      typeof start !== "string" ||
-      typeof end !== "string"
+      ((isDelete || isUpdate) && !isEventId(eventId))
     ) {
       return respondWithJson(400, { error: "invalid" });
     }
-    const fields = validateAppointmentFields({
-      title,
-      notes,
-      allDay,
-      start,
-      end,
-    });
-    // A timed appointment needs the browser's time zone to be placed.
-    if (!fields.ok || (!allDay && timeZone === null)) {
-      return respondWithJson(400, { error: "invalid" });
-    }
+    const timeZone = normaliseTimeZone(body.timeZone);
+    const event = isDelete ? undefined : readEvent(body, projectId, timeZone);
+    if (!isDelete && !event) return respondWithJson(400, { error: "invalid" });
     if (!(await withTimeout(hasProject(userId, projectId), timeout))) {
       return respondWithJson(404, { error: "not_found" });
     }
@@ -247,37 +288,57 @@ export async function handleAppointmentRequest(
         ? respondWithJson(503, { error: "unavailable" })
         : respondWithJson(401, { error: "token_expired" });
     }
-    const value = fields.value;
-    const placeTime = (wallTime: string) => ({
-      dateTime: `${wallTime}:00`,
-      ...(timeZone ? { timeZone } : {}),
-    });
-    const event: CalendarEvent = {
-      summary: value.title,
-      description: value.notes,
-      extendedProperties: {
-        private: { [appointmentProjectProperty]: projectId },
-      },
-      start: value.allDay ? { date: value.start } : placeTime(value.start),
-      end: value.allDay ? { date: value.end } : placeTime(value.end),
-    };
+    const { accessToken } = token;
+    const stage = isDelete ? "delete" : isUpdate ? "update" : "create";
     try {
-      const created = await insertAbodeoEvent({
-        accessToken: token.accessToken,
-        userId,
-        timeZone,
-        event,
-        store,
-        calendar,
+      if (event && !isUpdate) {
+        const created = await insertAbodeoEvent({
+          accessToken,
+          userId,
+          timeZone,
+          event,
+          store,
+          calendar,
+          timeout,
+          reportFailure,
+        });
+        return respondWithJson(200, { appointment: toAppointment(created) });
+      }
+      const calendarId = await withTimeout(
+        store.readCalendarId(userId),
         timeout,
-        reportFailure,
-      });
-      return respondWithJson(200, { appointment: toAppointment(created) });
+      );
+      // Only an event that carries this project's property may be changed.
+      const isProjectEvent =
+        calendarId !== undefined &&
+        (
+          await calendar.listEvents(accessToken, calendarId, {
+            name: appointmentProjectProperty,
+            value: projectId,
+          })
+        ).some(({ id }) => id === eventId);
+      if (!isProjectEvent || !isEventId(eventId)) {
+        return respondWithJson(404, { error: "not_found" });
+      }
+      if (!event) {
+        await calendar.deleteEvent(accessToken, calendarId, eventId);
+        return respondWithJson(200, { deleted: true });
+      }
+      const updated = await calendar.updateEvent(
+        accessToken,
+        calendarId,
+        eventId,
+        event,
+      );
+      if (updated === "not-found") {
+        return respondWithJson(404, { error: "not_found" });
+      }
+      return respondWithJson(200, { appointment: toAppointment(updated) });
     } catch (error) {
       if (isTokenRefused(error) && !hasStoredAccess) {
         return respondWithJson(401, { error: "token_expired" });
       }
-      reportFailure("create", readFailureCode(error));
+      reportFailure(stage, readFailureCode(error));
       return respondWithJson(503, { error: "unavailable" });
     }
   }

@@ -33,6 +33,7 @@ export function createMemoryGoogleCalendar() {
     insertCalendar?: string;
     insertEvent?: string;
     listEvents?: string;
+    updateEvent?: string;
     deleteEvent?: string;
     deleteCalendar?: string;
   } = {};
@@ -72,13 +73,23 @@ export function createMemoryGoogleCalendar() {
         )
         .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
     },
+    async updateEvent(accessToken, calendarId, eventId, event) {
+      tokensUsed.push(accessToken);
+      fail("updateEvent");
+      const found = calendars.get(calendarId)?.events;
+      const index = found?.findIndex(({ id }) => id === eventId) ?? -1;
+      if (!found || index < 0) return "not-found";
+      const record = { ...event, id: eventId };
+      found[index] = record;
+      return record;
+    },
     async deleteEvent(accessToken, calendarId, eventId) {
       tokensUsed.push(accessToken);
       fail("deleteEvent");
       const found = calendars.get(calendarId)?.events;
       const index = found?.findIndex(({ id }) => id === eventId) ?? -1;
-      if (!found || index < 0) throw new GoogleCalendarError("google_404");
-      found.splice(index, 1);
+      // Like Google, an event already gone counts as deleted.
+      if (found && index >= 0) found.splice(index, 1);
     },
     async deleteCalendar(accessToken, calendarId) {
       tokensUsed.push(accessToken);

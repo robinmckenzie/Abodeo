@@ -203,6 +203,45 @@ describe("createGoogleCalendar", () => {
     expect(fetchFn.mock.calls[0][1].method).toBe("DELETE");
   });
 
+  it("replaces a whole event and gives it back", async () => {
+    const fetchFn = fakeFetch(Response.json({ ...event, id: "event 1" }));
+    const calendar = createGoogleCalendar(fetchFn as typeof fetch);
+
+    const updated = await calendar.updateEvent(
+      "token",
+      "a@b",
+      "event 1",
+      event,
+    );
+
+    expect(fetchFn.mock.calls[0][0]).toBe(
+      "https://www.googleapis.com/calendar/v3/calendars/a%40b/events/event%201",
+    );
+    expect(fetchFn.mock.calls[0][1].method).toBe("PUT");
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body as string)).toEqual(event);
+    expect(updated).toMatchObject({ id: "event 1", summary: event.summary });
+  });
+
+  it("reports an event Google no longer has when replacing it, and counts it as deleted", async () => {
+    const calendar = createGoogleCalendar(
+      fakeFetch(
+        new Response(null, { status: 404 }),
+        new Response(null, { status: 410 }),
+        new Response(null, { status: 404 }),
+        new Response(null, { status: 410 }),
+      ) as typeof fetch,
+    );
+
+    expect(await calendar.updateEvent("token", "id", "e", event)).toBe(
+      "not-found",
+    );
+    expect(await calendar.updateEvent("token", "id", "e", event)).toBe(
+      "not-found",
+    );
+    await calendar.deleteEvent("token", "id", "e");
+    await calendar.deleteEvent("token", "id", "e");
+  });
+
   it("deletes a calendar", async () => {
     const fetchFn = fakeFetch(new Response(null, { status: 204 }));
     const calendar = createGoogleCalendar(fetchFn as typeof fetch);
