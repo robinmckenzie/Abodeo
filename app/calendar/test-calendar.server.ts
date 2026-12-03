@@ -212,8 +212,9 @@ export function createFakeCalendarDependencies() {
   const demoAccess = createMemoryDemoAccessStore();
   // Who may store the demo account's access: nobody, until a test says.
   const demoManagers = new Set<string>();
-  // The accounts' projects, as "userId/projectId".
+  // The accounts' projects, as "userId/projectId", and those in the Bin.
   const projects = new Set<string>();
+  const binned = new Set<string>();
   const dependencies: CalendarDependencies = {
     secret: testSecret,
     isSecure: false,
@@ -226,6 +227,13 @@ export function createFakeCalendarDependencies() {
     },
     hasProject: async (userId, projectId) =>
       projects.has(`${userId}/${projectId}`),
+    bin: {
+      isBinned: async (userId, projectId) =>
+        binned.has(`${userId}/${projectId}`),
+      deletePermanently: async (userId, projectId) => ({
+        kind: binned.delete(`${userId}/${projectId}`) ? "done" : "not-found",
+      }),
+    },
   };
   return {
     dependencies,
@@ -235,5 +243,6 @@ export function createFakeCalendarDependencies() {
     demoAccess,
     demoManagers,
     projects,
+    binned,
   };
 }

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { returnProjectParameter } from "./appointments-api";
+import { binPagePath } from "./binned-projects-api";
 import {
   calendarResultParameter,
   calendarTestAppointmentPath,
@@ -78,10 +79,11 @@ export function useCalendarTest({
   const location = useLocation();
   const navigate = useNavigate();
   // A return to a project (AD #70 Add Appointments To Projects) is the
-  // project's own to report, not this test's.
-  const isForProject = new URLSearchParams(location.search).has(
-    returnProjectParameter,
-  );
+  // project's own to report, not this test's, and a return to the Bin page
+  // (AD #72 Edit And Delete Appointments) is the Bin's.
+  const isForProject =
+    location.pathname === binPagePath ||
+    new URLSearchParams(location.search).has(returnProjectParameter);
   const [result, setResult] = useState<CalendarResult | null>(() =>
     isForProject ? null : (readCalendarResult(location.search) ?? null),
   );

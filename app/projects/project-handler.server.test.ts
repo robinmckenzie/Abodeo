@@ -376,22 +376,23 @@ describe("deleting projects (AD #62 Delete Projects)", () => {
       (await json(await handle(send("/api/projects")))).projects,
     ).toHaveLength(1);
 
+    // Only the Calendar's Bin endpoint removes a project for good, so that
+    // its appointments go too (AD #72).
     await handle(send("/api/projects/p1", { method: "DELETE", body: {} }));
     const gone = await handle(
       send("/api/projects/p1/permanent", { method: "DELETE", body: {} }),
     );
-    expect(gone.status).toBe(200);
+    expect(gone.status).toBe(404);
     expect(
       (await json(await handle(send("/api/projects/bin")))).projects,
-    ).toEqual([]);
+    ).toHaveLength(1);
   });
 
-  it("answers not found for a project that is not there to delete, restore or delete for good", async () => {
+  it("answers not found for a project that is not there to delete or restore", async () => {
     const { handle } = createHandler();
     for (const [path, method] of [
       ["/api/projects/none", "DELETE"],
       ["/api/projects/none/restore", "POST"],
-      ["/api/projects/none/permanent", "DELETE"],
     ]) {
       const response = await handle(send(path, { method, body: {} }));
       expect(response.status).toBe(404);

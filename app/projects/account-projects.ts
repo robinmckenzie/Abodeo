@@ -14,7 +14,6 @@ import {
 import type { Person } from "./people";
 import {
   accountHeader,
-  buildPermanentDeletePath,
   buildProjectPath,
   buildRestorePath,
   projectsBinPath,
@@ -284,20 +283,6 @@ export function restoreAccountProject(
     buildRestorePath(id),
     "POST",
     { isGoneDone: false },
-    fetchFn,
-  );
-}
-
-export function deleteAccountProjectPermanently(
-  accountId: string,
-  id: string,
-  fetchFn: Fetch = fetch,
-) {
-  return sendBinChange(
-    accountId,
-    buildPermanentDeletePath(id),
-    "DELETE",
-    { isGoneDone: true },
     fetchFn,
   );
 }

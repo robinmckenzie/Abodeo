@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   binAccountProject,
-  deleteAccountProjectPermanently,
   keepaliveLimit,
   loadAccountBin,
   loadAccountProjects,
@@ -237,16 +236,6 @@ describe("deleting account projects (AD #62 Delete Projects)", () => {
     expect(await loadAccountProjects("ada", fetchFn)).toMatchObject({
       projects: [{ id: "p1" }],
     });
-
-    await binAccountProject("ada", "p1", fetchFn);
-    expect(await deleteAccountProjectPermanently("ada", "p1", fetchFn)).toEqual(
-      {
-        ok: true,
-      },
-    );
-    expect(await loadAccountBin("ada", fetchFn)).toMatchObject({
-      projects: [],
-    });
   });
 
   it("counts a project already gone as deleted, but not as restored", async () => {
@@ -254,9 +243,6 @@ describe("deleting account projects (AD #62 Delete Projects)", () => {
     expect(await binAccountProject("ada", "none", fetchFn)).toEqual({
       ok: true,
     });
-    expect(
-      await deleteAccountProjectPermanently("ada", "none", fetchFn),
-    ).toEqual({ ok: true });
     expect(await restoreAccountProject("ada", "none", fetchFn)).toEqual({
       ok: false,
       reason: "not-found",

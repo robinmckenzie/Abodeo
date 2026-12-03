@@ -15,7 +15,6 @@ import { AssigneeTuningPanel } from "../projects/assignee-tuning-panel";
 import {
   binAccountProject,
   createAccountProject,
-  deleteAccountProjectPermanently,
   importProjects,
   openAccountProject,
   setPageLeaving,
@@ -68,6 +67,7 @@ import {
   readProjectReturn,
   removeProjectReturn,
 } from "../calendar/appointments-api";
+import { deleteBinnedProject } from "../calendar/binned-projects-client";
 import { isReconnectBlockedBy } from "../calendar/use-project-appointments";
 import { ProjectWindow } from "../projects/project-window";
 import {
@@ -1057,7 +1057,8 @@ export default function Dashboard() {
           noteAccountFailure(binned.reason);
           continue;
         }
-        await whileSending(deleteAccountProjectPermanently(view.accountId, id));
+        // Its appointment, if the tour added one, is deleted from Google too.
+        await whileSending(deleteBinnedProject(view.accountId, id));
         source.removeProject(view.generation, id);
       }
     }

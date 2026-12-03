@@ -111,6 +111,10 @@ export function createMemoryProjectStore() {
       projectsOf(userId).set(id, binned.project);
       return { kind: "done" };
     },
+    async isBinned(userId, id) {
+      calls.push(userId);
+      return binOf(userId).has(id);
+    },
     async deletePermanently(userId, id) {
       calls.push(userId);
       return { kind: binOf(userId).delete(id) ? "done" : "not-found" };

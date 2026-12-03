@@ -702,6 +702,49 @@ describe("a grant for a project's appointments", () => {
     ).toEqual({ project: "p-1", calendar: "failed" });
   });
 
+  it("returns to the Bin when the grant was started there, connecting and creating nothing", async () => {
+    const test = setUp();
+    const { cookie, state } = await startForProject(test, {
+      returnTo: "bin",
+    });
+
+    const response = await test.handle(
+      callback(`state=${state}&code=google-code`, cookie),
+    );
+
+    expect(response.status).toBe(302);
+    const location = new URL(response.headers.get("Location") ?? "");
+    expect(location.pathname).toBe("/bin");
+    expect(Object.fromEntries(location.searchParams)).toEqual({
+      calendar: "connected",
+    });
+    expect(test.calendar.calendars.size).toBe(0);
+    expect(
+      response.headers
+        .getSetCookie()
+        .some((value) => value.startsWith("abodeo_calendar_token=")),
+    ).toBe(true);
+  });
+
+  it("returns to the Bin after a refusal, and needs the page's account to start", async () => {
+    const test = setUp();
+    const other = await test.handle(
+      postProjectStart({ returnTo: "bin" }, "user-2"),
+    );
+    expect(other.status).toBe(409);
+
+    const { cookie, state } = await startForProject(test, {
+      returnTo: "bin",
+    });
+    const denied = await test.handle(
+      callback(`state=${state}&error=access_denied`, cookie),
+    );
+
+    const location = new URL(denied.headers.get("Location") ?? "");
+    expect(location.pathname).toBe("/bin");
+    expect(location.searchParams.get("calendar")).toBe("denied");
+  });
+
   it("keeps the token for the account's calendar test too, without logging it", async () => {
     const test = setUp();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

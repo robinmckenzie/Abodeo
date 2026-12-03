@@ -93,7 +93,11 @@ export type ProjectStore = {
   // Returns a binned project to the list as it was, as Unassigned if its
   // person has been removed since.
   restore(userId: string, id: string): Promise<RemoveOutcome>;
-  // Removes a binned project and its images at once.
+  // Whether the project is in the account's Bin.
+  isBinned(userId: string, id: string): Promise<boolean>;
+  // Removes a binned project and its images at once. Only the Calendar's Bin
+  // endpoint calls it, after deleting the project's appointments (AD #72 Edit
+  // And Delete Appointments).
   deletePermanently(userId: string, id: string): Promise<RemoveOutcome>;
 };
 
@@ -452,6 +456,15 @@ export function createProjectStore(
         );
         return { kind: "done" };
       });
+    },
+
+    async isBinned(userId, id) {
+      const { rows } = await database.query(
+        `select 1 from project
+         where user_id = $1 and id = $2 and deleted_at is not null`,
+        [userId, id],
+      );
+      return rows.length > 0;
     },
 
     async deletePermanently(userId, id) {

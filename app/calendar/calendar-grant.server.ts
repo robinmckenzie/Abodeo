@@ -37,6 +37,9 @@ export type CalendarGrant = {
   returnProjectId: string | null;
   // Whether to open the project's new appointment form on return.
   openForm: boolean;
+  // Whether to return the browser to the Bin page (AD #72 Edit And Delete
+  // Appointments). Missing from a grant started before it was added.
+  returnToBin?: boolean;
   // Whether this is Robin's grant to store the demo account's access.
   storeAccess: boolean;
   expiresAt: number;
@@ -168,6 +171,7 @@ export async function startCalendarGrant(
     timeZone,
     returnProjectId = null,
     openForm = false,
+    returnToBin = false,
     storeAccess = false,
     now,
   }: {
@@ -179,6 +183,7 @@ export async function startCalendarGrant(
     timeZone: string | null;
     returnProjectId?: string | null;
     openForm?: boolean;
+    returnToBin?: boolean;
     storeAccess?: boolean;
     now: number;
   },
@@ -190,6 +195,7 @@ export async function startCalendarGrant(
     timeZone,
     returnProjectId,
     openForm,
+    returnToBin,
     storeAccess,
     expiresAt: now + calendarGrantLifetime,
   };
@@ -233,6 +239,8 @@ function isCalendarGrant(value: unknown): value is CalendarGrant {
     (grant.returnProjectId === null ||
       typeof grant.returnProjectId === "string") &&
     typeof grant.openForm === "boolean" &&
+    (grant.returnToBin === undefined ||
+      typeof grant.returnToBin === "boolean") &&
     typeof grant.storeAccess === "boolean" &&
     typeof grant.expiresAt === "number"
   );
