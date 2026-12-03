@@ -208,7 +208,7 @@ export function openNeonAccountRuntime(config: AccountConfig): AccountRuntime {
     history,
     visits: {
       store: createVisitStore(pool),
-      alerts: readVisitAlertSettings(process.env),
+      alerts: readVisitAlertSettings(process.env, config.deployment),
       demoEvents: createDemoEventStore(pool),
     },
     projects,

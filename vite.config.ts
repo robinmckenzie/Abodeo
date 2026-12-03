@@ -16,6 +16,8 @@ const localAccountVariables = [
   "VISIT_ALERT_IGNORE_LABELS",
   "VISIT_ALERT_COOLDOWN_MINUTES",
   "VISIT_ALERT_HOURLY_LIMIT",
+  // AD #201: true lets this local copy send those emails.
+  "VISIT_ALERT_LOCAL",
   // AD #141: the account that may see the demo activity page.
   "DEMO_ACTIVITY_EMAIL",
 ];
