@@ -13,7 +13,9 @@ import { DueDateIcon } from "./due-date-icon";
 import {
   addOneHour,
   describeAppointmentProblem,
+  isWallTime,
   maxNotesLength,
+  moveEnd,
   maxTitleLength,
   readAppointmentFields,
   validateAppointmentFields,
@@ -312,11 +314,8 @@ function AppointmentForm({
     initialFields.allDay ? findNextLocalHour(new Date()) : initialFields.start,
   );
   const [fields, setFields] = useState<AppointmentFields>(initialFields);
-  // Until the end is chosen, it follows the start by an hour. An existing
-  // appointment's end is already chosen.
-  const [isEndChosen, setIsEndChosen] = useState(
-    appointment !== undefined && !appointment.allDay,
-  );
+  // The last complete start, as the start field is empty while half typed.
+  const [lastStart, setLastStart] = useState(initialFields.start);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isTokenEnded, setIsTokenEnded] = useState(false);
@@ -325,8 +324,15 @@ function AppointmentForm({
   const change = (changes: Partial<AppointmentFields>) =>
     setFields((current) => ({ ...current, ...changes }));
 
-  const changeStart = (start: string) =>
-    change({ start, ...(isEndChosen ? {} : { end: addOneHour(start) }) });
+  // Moving the start moves the end with it, keeping the appointment's length.
+  const changeStart = (start: string) => {
+    if (fields.allDay) {
+      change({ start });
+      return;
+    }
+    change({ start, end: moveEnd(lastStart, fields.end, start) });
+    if (isWallTime(start)) setLastStart(start);
+  };
 
   // Switching to all-day keeps the day, and back keeps the first time.
   const changeAllDay = (allDay: boolean) => {
@@ -337,7 +343,7 @@ function AppointmentForm({
       start,
       end: allDay ? "" : addOneHour(start),
     });
-    setIsEndChosen(false);
+    setLastStart(start);
   };
 
   const save = async () => {
@@ -431,10 +437,7 @@ function AppointmentForm({
             className="field"
             type="datetime-local"
             value={fields.end}
-            onChange={(event) => {
-              setIsEndChosen(true);
-              change({ end: event.target.value });
-            }}
+            onChange={(event) => change({ end: event.target.value })}
           />
         </>
       )}
