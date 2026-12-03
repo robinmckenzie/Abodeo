@@ -1,7 +1,9 @@
 // The email to Robin about a visit (AD #94 Log Visits Before Sign-In), and
 // the sending that the demo's emails (AD #140) share, through Resend with a
 // plain fetch. The settings come from the environment and are never logged:
-// with no key or address, no email is sent.
+// with no key or address, or on a local copy (AD #201), no email is sent.
+import type { AccountDeployment } from "./account-config.server";
+
 type Environment = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 
@@ -58,9 +60,18 @@ export function readIgnoredLabels(env: Environment) {
     .filter((label) => label !== "");
 }
 
+// AD #201: a local copy sends no email unless VISIT_ALERT_LOCAL is true, so
+// that agents' browser checks on a copy with the settings in .env.local do
+// not email Robin about visitors who are not real.
+function isLocalEmailOn(env: Environment) {
+  return read(env, "VISIT_ALERT_LOCAL")?.toLowerCase() === "true";
+}
+
 export function readVisitAlertSettings(
   env: Environment,
+  deployment: AccountDeployment,
 ): VisitAlertSettings | undefined {
+  if (deployment === "local" && !isLocalEmailOn(env)) return undefined;
   const apiKey = read(env, "RESEND_API_KEY");
   const to = read(env, "VISIT_ALERT_TO");
   if (!apiKey || !to) return undefined;

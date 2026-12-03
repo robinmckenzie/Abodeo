@@ -28,26 +28,64 @@ const alert: VisitAlert = {
   visitedAt: new Date("2026-10-26T12:00:00Z"),
 };
 
+function readInProduction(env: Record<string, string | undefined>) {
+  return readVisitAlertSettings(env, "production");
+}
+
+describe("readVisitAlertSettings on a local copy (AD #201)", () => {
+  const env = { RESEND_API_KEY: "k", VISIT_ALERT_TO: "robin@example.com" };
+
+  it("is undefined unless VISIT_ALERT_LOCAL is true", () => {
+    expect(readVisitAlertSettings(env, "local")).toBeUndefined();
+    for (const off of ["", "false", "1", "yes"]) {
+      expect(
+        readVisitAlertSettings({ ...env, VISIT_ALERT_LOCAL: off }, "local"),
+      ).toBeUndefined();
+    }
+  });
+
+  it("reads the settings when VISIT_ALERT_LOCAL is true", () => {
+    for (const on of ["true", " TRUE "]) {
+      expect(
+        readVisitAlertSettings({ ...env, VISIT_ALERT_LOCAL: on }, "local")?.to,
+      ).toBe("robin@example.com");
+    }
+  });
+
+  it("still needs the key and address when VISIT_ALERT_LOCAL is true", () => {
+    expect(
+      readVisitAlertSettings({ VISIT_ALERT_LOCAL: "true" }, "local"),
+    ).toBeUndefined();
+  });
+
+  it("leaves production unaffected by VISIT_ALERT_LOCAL", () => {
+    expect(readInProduction(env)?.to).toBe("robin@example.com");
+    expect(
+      readInProduction({ ...env, VISIT_ALERT_LOCAL: "false" })?.to,
+    ).toBe("robin@example.com");
+  });
+});
+
 describe("readVisitAlertSettings", () => {
   it("is undefined without a key or an address", () => {
-    expect(readVisitAlertSettings({})).toBeUndefined();
-    expect(readVisitAlertSettings({ RESEND_API_KEY: "k" })).toBeUndefined();
+    expect(readInProduction({})).toBeUndefined();
+    expect(readInProduction({ RESEND_API_KEY: "k" })).toBeUndefined();
     expect(
-      readVisitAlertSettings({ VISIT_ALERT_TO: "robin@example.com" }),
+      readInProduction({ VISIT_ALERT_TO: "robin@example.com" }),
     ).toBeUndefined();
   });
 
   it("uses Resend's test sender unless another is set", () => {
     const env = { RESEND_API_KEY: "k", VISIT_ALERT_TO: "robin@example.com" };
-    expect(readVisitAlertSettings(env)?.from).toBe("onboarding@resend.dev");
+    expect(readInProduction(env)?.from).toBe("onboarding@resend.dev");
     expect(
-      readVisitAlertSettings({ ...env, VISIT_ALERT_FROM: "a@b.example" })?.from,
+      readInProduction({ ...env, VISIT_ALERT_FROM: "a@b.example" })?.from,
     ).toBe("a@b.example");
   });
 
   it("splits the ignored labels, lower case, without blanks", () => {
     expect(
-      readVisitAlertSettings({
+      readInProduction({
         RESEND_API_KEY: "k",
         VISIT_ALERT_TO: "robin@example.com",
         VISIT_ALERT_IGNORE_LABELS: " Robin, Test ,, ",
@@ -72,19 +110,19 @@ describe("readVisitAlertSettings cooldown", () => {
   const env = { RESEND_API_KEY: "k", VISIT_ALERT_TO: "robin@example.com" };
 
   it("is 0 (none) unless a whole number of minutes is set", () => {
-    expect(readVisitAlertSettings(env)?.cooldownMinutes).toBe(0);
+    expect(readInProduction(env)?.cooldownMinutes).toBe(0);
     for (const [text, hours] of [
       ["1", 1],
       ["0", 0],
     ] as const) {
       expect(
-        readVisitAlertSettings({ ...env, VISIT_ALERT_COOLDOWN_MINUTES: text })
+        readInProduction({ ...env, VISIT_ALERT_COOLDOWN_MINUTES: text })
           ?.cooldownMinutes,
       ).toBe(hours);
     }
     for (const bad of ["soon", "-2", "1.5", ""]) {
       expect(
-        readVisitAlertSettings({ ...env, VISIT_ALERT_COOLDOWN_MINUTES: bad })
+        readInProduction({ ...env, VISIT_ALERT_COOLDOWN_MINUTES: bad })
           ?.cooldownMinutes,
       ).toBe(0);
     }
@@ -95,14 +133,14 @@ describe("readVisitAlertSettings hourly limit", () => {
   const env = { RESEND_API_KEY: "k", VISIT_ALERT_TO: "robin@example.com" };
 
   it("is 20 unless a whole number is set", () => {
-    expect(readVisitAlertSettings(env)?.hourlyLimit).toBe(20);
+    expect(readInProduction(env)?.hourlyLimit).toBe(20);
     expect(
-      readVisitAlertSettings({ ...env, VISIT_ALERT_HOURLY_LIMIT: "3" })
+      readInProduction({ ...env, VISIT_ALERT_HOURLY_LIMIT: "3" })
         ?.hourlyLimit,
     ).toBe(3);
     for (const bad of ["many", "-1", "2.5", ""]) {
       expect(
-        readVisitAlertSettings({ ...env, VISIT_ALERT_HOURLY_LIMIT: bad })
+        readInProduction({ ...env, VISIT_ALERT_HOURLY_LIMIT: bad })
           ?.hourlyLimit,
       ).toBe(20);
     }

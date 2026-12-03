@@ -403,8 +403,10 @@ has the IP address or the user agent.
   that is not ignored, or has no label at all, with or without `?welcome`. A
   label gets an email for every visit unless `VISIT_ALERT_COOLDOWN_MINUTES` sets a cooldown for each label, and the app sends at most 20 emails an hour in all (`VISIT_ALERT_HOURLY_LIMIT` changes it).
   A failed email loses the email, not the visit.
-- Nothing is sent without the settings below. In production set them in Vercel. In `.env.local`
-  they are optional, and leaving them out means development sends nothing.
+- Nothing is sent without the settings below. In production set them in Vercel.
+- A local copy (the dev server, or any server not on Vercel) sends no visit or demo email, even
+  with the settings in `.env.local`, unless `VISIT_ALERT_LOCAL` is `true` (AD #201), so that
+  browser checks on a local copy do not email Robin. Visits and demo events are still saved.
 
     | Variable | Meaning |
     | --- | --- |
@@ -414,6 +416,7 @@ has the IP address or the user agent.
     | `VISIT_ALERT_IGNORE_LABELS` | Optional, comma-separated labels that never send an email, such as Robin's own |
     | `VISIT_ALERT_COOLDOWN_MINUTES` | Optional, whole minutes before a label can send another email. Defaults to 0, no cooldown |
     | `VISIT_ALERT_HOURLY_LIMIT` | Optional, most emails sent in any hour, whatever the labels. Defaults to 20 |
+    | `VISIT_ALERT_LOCAL` | Local copies only, in `.env.local`. `true` lets this copy send the emails. Leave it out, so that it sends none, except while checking the emails themselves |
 
 ### Demo visit tracking (AD #140)
 
