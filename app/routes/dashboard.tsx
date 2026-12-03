@@ -1070,8 +1070,19 @@ export default function Dashboard() {
           continue;
         }
         // Its appointment, if the tour added one, is deleted from Google too.
-        await whileSending(deleteBinnedProject(view.accountId, id));
+        // If that fails, the project stays in the Bin, to be cleared with its
+        // appointment once its time there is up, and the Bin counts it.
+        const deleted = await whileSending(
+          deleteBinnedProject(view.accountId, id),
+        );
         source.removeProject(view.generation, id);
+        if (!deleted.ok) {
+          refreshBinCount();
+          showMessage(
+            "The tour's project could not be deleted for good just now, so it is in the Bin.",
+            true,
+          );
+        }
       }
     }
   };
@@ -1494,9 +1505,9 @@ export default function Dashboard() {
         {binClearing.notice === "failed" && (
           <div className="dashboard-notice dashboard-move-notice" role="alert">
             <p>
-              A project in the Bin is past its {describeBinPeriod()}, but its
-              appointments could not be deleted from Google Calendar, so it
-              stays in the Bin for now.
+              A project in the Bin is past its {describeBinPeriod()}, but it
+              and its appointments could not be deleted just now, so it stays
+              in the Bin for now.
             </p>
             <button
               type="button"

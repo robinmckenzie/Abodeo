@@ -12,7 +12,6 @@ import type { Fetch } from "../projects/account-projects";
 import {
   expiredBinReturnParameter,
   expiredBinReturnTarget,
-  expiredBinReturnValue,
 } from "./binned-projects-api";
 import { clearExpiredBin, startBinGrant } from "./binned-projects-client";
 import {
@@ -26,17 +25,8 @@ import {
 } from "./use-project-appointments";
 
 // "connect": Google is needed and Abodeo did not go through it by itself.
-// "failed": a project's appointments could not be deleted, so it stays.
+// "failed": a project or its appointments could not be deleted, so it stays.
 export type ClearBinNotice = "connect" | "failed" | null;
-
-// What Google said when it returned the browser here to clear the Bin, or
-// undefined if it did not.
-function readClearReturn(search: string): CalendarResult | undefined {
-  const parameters = new URLSearchParams(search);
-  return parameters.get(expiredBinReturnParameter) === expiredBinReturnValue
-    ? readCalendarResult(search)
-    : undefined;
-}
 
 // The address without the return to clear the Bin.
 function removeClearReturn(search: string) {
@@ -68,7 +58,12 @@ export function useClearExpiredBin({
   const location = useLocation();
   const navigate = useNavigate();
   const [notice, setNotice] = useState<ClearBinNotice>(null);
-  const [returnResult] = useState(() => readClearReturn(location.search));
+  // What Google said when it last returned the browser here, whether to
+  // clear the Bin or to a project: after a refusal or failure, Abodeo does
+  // not go through Google again by itself.
+  const [returnResult] = useState<CalendarResult | undefined>(() =>
+    readCalendarResult(location.search),
+  );
   const optionsRef = useRef({ onCleared, onBeforeLeave, fetchFn, leave });
   useEffect(() => {
     optionsRef.current = { onCleared, onBeforeLeave, fetchFn, leave };
@@ -123,7 +118,8 @@ export function useClearExpiredBin({
         if (!mayGo || !(await goThroughGoogle(accountId))) {
           setNotice("connect");
         }
-      } else if (result.status === "unavailable") {
+      } else {
+        // Google or Abodeo failed: the expired projects stay in the Bin.
         setNotice("failed");
       }
     })();
