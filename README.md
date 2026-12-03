@@ -56,9 +56,9 @@ tuning panels, stay in the browser either way.
   [Demo activity page](#demo-activity-page-ad-141)), `/api/projects` (see
   [Projects while signed in](#projects-while-signed-in)) and the Calendar
   endpoints `/api/calendar/test-appointment`, `/api/calendar/callback`,
-  `/api/calendar/connection` and `/api/calendar/appointments` (see
-  [Project appointments](#project-appointments)). Any other Better Auth
-  endpoint gets a 404.
+  `/api/calendar/connection`, `/api/calendar/appointments` and
+  `/api/calendar/binned-projects` (see [Project appointments](#project-appointments)). Any
+  other Better Auth endpoint gets a 404.
 - Accounts, sessions and profiles are kept in a Neon Postgres database. Production uses the
   database in `DATABASE_URL`. `npm run dev` uses a separate database, `abodeo-local`, through
   `AUTH_DATABASE_URL`, and never reads `DATABASE_URL`, so local accounts never reach production.
@@ -513,7 +513,8 @@ Calendar (AD #10 Prove Calendar Access). The code is in `app/calendar/`.
 
 ### Project appointments
 
-A project shows and adds appointments (AD #70 Add Appointments To Projects). They are events in
+A project shows, adds, edits and deletes appointments (AD #70 Add Appointments To Projects, AD #72
+Edit And Delete Appointments). They are events in
 the account's Abodeo calendar in Google Calendar, and Abodeo keeps no copy. The code is in
 `app/calendar/` and `app/projects/project-appointments.tsx`.
 
@@ -527,8 +528,9 @@ the account's Abodeo calendar in Google Calendar, and Abodeo keeps no copy. The 
   is read only if it was made for the signed-in account, is cleared at sign-out, and is never in
   the database or logs. The browser never sees it: every Google call is made by
   `/api/calendar/connection` (is the token good for more than five minutes?) and
-  `/api/calendar/appointments` (list by `projectId`, and add), which name the account the page
-  works for, as the projects endpoints do.
+  `/api/calendar/appointments` (list by `projectId`, add, `PUT` to edit and `DELETE` to delete,
+  naming the project and event), which name the account the page works for, as the projects
+  endpoints do.
 - Sign-in asks Google for `calendar.app.created` on its own screens (AD #115 Open Projects Without
   Calendar Connection Interruptions). Google shows Calendar as a separate, unticked choice the
   first time; a returning person who allowed it sees no permission screen. If it is allowed,
@@ -545,6 +547,27 @@ the account's Abodeo calendar in Google Calendar, and Abodeo keeps no copy. The 
   project (and its form) once its projects have loaded, then cleans the address.
 - If Google cannot be reached, or the list cannot be read in full, the project says appointments
   cannot be shown rather than showing none.
+- Clicking an appointment opens its form in its place, filled in, with Save, Cancel and Delete
+  (AD #72). Opening it checks the token as Add does; after going through Google the person
+  returns to the project and clicks again. Save replaces the whole event in Google (`PUT`), so it
+  overwrites any change made in Google Calendar. Delete asks first. Only an event that carries the
+  project's property can be changed, and the list changes only once Google has confirmed. A save
+  or delete with an expired token changes nothing and says so.
+- Deleting a project moves it to the Bin with its tasks, images and appointments, which stay in
+  Google; the confirmation says what is kept. Restoring brings them back. Removing a project for
+  good deletes its appointments from Google first, through `/api/calendar/binned-projects` (under
+  `/api/calendar` because the token cookie is sent only there): `GET` counts them for Delete
+  Permanently's confirmation, `DELETE` removes one project and `POST` clears every project past
+  its 2 days. If any appointment cannot be deleted, the project stays in the Bin and the person is
+  told. An account with no Abodeo calendar has none, so its projects are removed without Google.
+  There is no other way to remove a project for good: the old `/api/projects/<id>/permanent` is
+  gone, and the tour's restart uses this endpoint too.
+- Expired projects are cleared once each time the dashboard loads its projects, not when the Bin
+  page loads or a project is saved. If the token has ended for an account with a calendar, the
+  dashboard goes through Google by itself (once per page load, not straight after a refusal or
+  failure), and Google returns to `/dashboard?bin=expired&calendar=<result>`; otherwise it shows
+  a Connect Google Calendar notice. Delete Permanently on the Bin page goes through Google
+  if the token is missing or near expiry, and Google returns to `/bin?calendar=<result>`.
 
 ### Setting it up from scratch
 
