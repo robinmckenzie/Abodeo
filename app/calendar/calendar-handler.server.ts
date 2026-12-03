@@ -1,6 +1,8 @@
 // The Calendar test's two endpoints (AD #10 Prove Calendar Access):
 // - POST calendarTestAppointmentPath starts the grant and gives Google's
-//   address;
+//   address. A grant for a project returns to it, and one for the Bin
+//   (AD #72 Edit And Delete Appointments) to the Bin page, or to the
+//   dashboard to clear the expired Bin projects;
 // - GET calendarCallbackPath is where Google returns the browser. It checks
 //   the grant, adds the test appointment and returns the browser to the
 //   dashboard with the result.
@@ -25,6 +27,14 @@ import {
   buildProjectReturnSearch,
   type AppointmentReturnTarget,
 } from "./appointments-api";
+import {
+  binPagePath,
+  binReturnTarget,
+  expiredBinReturnParameter,
+  expiredBinReturnValue,
+  isBinReturnTarget,
+  type BinReturnTarget,
+} from "./binned-projects-api";
 import {
   calendarCallbackPath,
   calendarDemoAccessPath,
@@ -94,7 +104,25 @@ export type CalendarDependencies = {
   // Whether the account has the project, which may be one this version
   // cannot read.
   hasProject(userId: string, projectId: string): Promise<boolean>;
+  // The account's binned projects, for removing them with their
+  // appointments (AD #72 Edit And Delete Appointments).
+  bin: CalendarBin;
 };
+
+export type CalendarBin = {
+  isBinned(userId: string, projectId: string): Promise<boolean>;
+  // The projects binned for longer than the cooling-off period.
+  listExpiredBin(userId: string): Promise<string[]>;
+  // Removes a binned project and all its data, but not its appointments.
+  deletePermanently(
+    userId: string,
+    projectId: string,
+  ): Promise<{ kind: "done" } | { kind: "not-found" }>;
+};
+
+// Where Google returns the browser: a project, the Bin page, or the
+// dashboard to clear the expired Bin projects.
+type ReturnTarget = AppointmentReturnTarget | BinReturnTarget;
 
 export type ReportCalendarFailure = (
   stage: string,
@@ -250,19 +278,28 @@ export async function createTestAppointment({
   });
 }
 
-// What the start request asks for: the browser's time zone, and a project to
-// return to if it names one. "invalid" if the project is named wrongly.
+// What the start request asks for: the browser's time zone, and a project or
+// the Bin to return to if it names one. "invalid" if the project is named
+// wrongly.
 async function readStartRequest(request: Request): Promise<{
   timeZone: string | null;
-  target: AppointmentReturnTarget | "invalid" | undefined;
+  target: ReturnTarget | "invalid" | undefined;
 }> {
-  let body: { timeZone?: unknown; projectId?: unknown; openForm?: unknown };
+  let body: {
+    timeZone?: unknown;
+    projectId?: unknown;
+    openForm?: unknown;
+    returnTo?: unknown;
+  };
   try {
     body = ((await request.json()) as typeof body | null) ?? {};
   } catch {
     return { timeZone: null, target: undefined };
   }
   const timeZone = normaliseTimeZone(body.timeZone);
+  if (isBinReturnTarget(body.returnTo)) {
+    return { timeZone, target: body.returnTo };
+  }
   if (body.projectId === undefined) return { timeZone, target: undefined };
   if (!isProjectId(body.projectId)) return { timeZone, target: "invalid" };
   return {
@@ -298,9 +335,9 @@ async function handleStart(
     if (target === "invalid") return respondWithError(400, "invalid_request");
     let userId: string | undefined;
     if (target) {
-      // A grant for a project names the account the page is working for, as
-      // the projects requests do, so that a page left open for another
-      // account does not send this one through Google.
+      // A grant for a project or the Bin names the account the page is
+      // working for, as the projects requests do, so that a page left open
+      // for another account does not send this one through Google.
       const account = await readRequestAccount(
         request,
         readSessionUserId,
@@ -328,8 +365,11 @@ async function handleStart(
       userId,
       googleAccountId,
       timeZone,
-      returnProjectId: target?.projectId,
-      openForm: target?.openForm,
+      returnProjectId: isBinReturnTarget(target)
+        ? undefined
+        : target?.projectId,
+      openForm: isBinReturnTarget(target) ? undefined : target?.openForm,
+      returnPage: isBinReturnTarget(target) ? target : undefined,
       now: now(),
     });
     const response = respondWithJson(200, {
@@ -420,17 +460,28 @@ async function handleDemoAccess(
   }
 }
 
-// Returns the browser to the dashboard with the result, at the project if
-// the grant was for one (opening its new appointment form only after a
-// success). The cookies are set on the way.
-function returnToDashboard(
+// Returns the browser with the result to the Bin page if the grant was for
+// it, or else to the dashboard: to clear the expired Bin projects, or at the
+// project if the grant was for one (opening its new appointment form only
+// after a success). The cookies are set on the way.
+function returnToPage(
   request: Request,
   result: CalendarResult,
   cookies: string[] = [],
-  target?: AppointmentReturnTarget,
+  target?: ReturnTarget,
 ) {
-  const location = new URL(accountReturnPath, request.url);
-  if (target) {
+  const location = new URL(
+    target === binReturnTarget ? binPagePath : accountReturnPath,
+    request.url,
+  );
+  if (isBinReturnTarget(target)) {
+    if (target !== binReturnTarget) {
+      location.searchParams.set(
+        expiredBinReturnParameter,
+        expiredBinReturnValue,
+      );
+    }
+  } else if (target) {
     for (const [name, value] of buildProjectReturnSearch({
       projectId: target.projectId,
       openForm: target.openForm && result === "connected",
@@ -463,9 +514,9 @@ async function handleCallback(
     reportFailure = reportCalendarFailure,
   } = dependencies;
   // Set once the grant is read and Google's answer is known to be for it.
-  let target: AppointmentReturnTarget | undefined;
+  let target: ReturnTarget | undefined;
   const finish = (result: CalendarResult, ...cookies: string[]) =>
-    returnToDashboard(
+    returnToPage(
       request,
       result,
       [clearCalendarGrantCookie(dependencies.isSecure), ...cookies],
@@ -493,7 +544,9 @@ async function handleCallback(
     if (parameters.get("state") !== grant.state) {
       return failAt(stage, "state_mismatch");
     }
-    if (grant.returnProjectId !== null) {
+    if (grant.returnPage !== undefined) {
+      target = grant.returnPage;
+    } else if (grant.returnProjectId !== null) {
       target = { projectId: grant.returnProjectId, openForm: grant.openForm };
     }
     const googleError = parameters.get("error");
@@ -574,8 +627,8 @@ async function handleCallback(
       );
       return finish("stored", tokenCookie);
     }
-    // A grant for a project only connects: the project page adds the
-    // appointments.
+    // A grant for a project or the Bin only connects: the page then makes
+    // the changes.
     if (target) return finish("connected", tokenCookie);
 
     stage = "appointment";
@@ -629,6 +682,6 @@ export function isCalendarPath(pathname: string) {
 export function respondCalendarUnavailable(request: Request) {
   const { pathname } = new URL(request.url);
   return pathname === calendarCallbackPath
-    ? returnToDashboard(request, "failed")
+    ? returnToPage(request, "failed")
     : respondWithError(503, "unavailable");
 }

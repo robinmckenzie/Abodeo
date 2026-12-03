@@ -8,6 +8,8 @@ import {
   isWallTime,
   maxNotesLength,
   maxTitleLength,
+  moveEnd,
+  readAppointmentFields,
   validateAppointmentFields,
   type AppointmentFields,
 } from "./appointments-api";
@@ -41,6 +43,32 @@ describe("dates and times", () => {
     expect(addOneHour("2026-11-02T10:15")).toBe("2026-11-02T11:15");
     expect(addOneHour("2026-12-31T23:30")).toBe("2027-01-01T00:30");
     expect(addOneHour("")).toBe("");
+  });
+});
+
+describe("moveEnd", () => {
+  it("keeps the length when the start moves, across days", () => {
+    expect(
+      moveEnd("2026-12-06T10:00", "2026-12-06T12:30", "2026-12-06T11:00"),
+    ).toBe("2026-12-06T13:30");
+    expect(
+      moveEnd("2026-12-06T10:00", "2026-12-06T12:30", "2026-12-31T23:00"),
+    ).toBe("2027-01-01T01:30");
+  });
+
+  it("gives an hour when the end is not after the start", () => {
+    expect(
+      moveEnd("2026-12-06T10:00", "2026-12-06T09:00", "2026-12-07T10:00"),
+    ).toBe("2026-12-07T11:00");
+    expect(moveEnd("", "2026-12-06T12:30", "2026-12-07T10:00")).toBe(
+      "2026-12-07T11:00",
+    );
+  });
+
+  it("leaves the end alone while the start is half typed", () => {
+    expect(moveEnd("2026-12-06T10:00", "2026-12-06T12:30", "")).toBe(
+      "2026-12-06T12:30",
+    );
   });
 });
 
@@ -114,5 +142,45 @@ describe("buildProjectReturnSearch", () => {
         openForm: false,
       }).toString(),
     ).toBe("project=a-b");
+  });
+});
+
+describe("readAppointmentFields", () => {
+  it("gives a timed appointment's start and end as wall times in the browser's time zone", () => {
+    const fields = readAppointmentFields({
+      id: "e1",
+      title: "Site visit",
+      notes: "Bring keys",
+      allDay: false,
+      start: new Date(2026, 10, 2, 10, 0).toISOString(),
+      end: new Date(2026, 10, 2, 11, 30).toISOString(),
+    });
+
+    expect(fields).toEqual({
+      title: "Site visit",
+      notes: "Bring keys",
+      allDay: false,
+      start: "2026-11-02T10:00",
+      end: "2026-11-02T11:30",
+    });
+  });
+
+  it("gives an all-day appointment as its first day", () => {
+    expect(
+      readAppointmentFields({
+        id: "e2",
+        title: "Delivery",
+        notes: "",
+        allDay: true,
+        start: "2026-12-31",
+        end: "2027-01-01",
+      }),
+    ).toEqual({
+      title: "Delivery",
+      notes: "",
+      allDay: true,
+      start: "2026-12-31",
+      end: "",
+    });
   });
 });

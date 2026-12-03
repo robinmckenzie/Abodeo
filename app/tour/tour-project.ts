@@ -489,7 +489,7 @@ function findAppointmentForm() {
 export function findSaveButton() {
   return (
     findInWindow<HTMLButtonElement>(
-      ".appointment-form-buttons button:first-child",
+      ".appointment-save",
     ) ?? undefined
   );
 }
@@ -552,7 +552,7 @@ export const tourAppointmentFailedText =
 // Closes the new appointment form with its Cancel button, if it is open.
 export function cancelAppointmentForm() {
   findInWindow<HTMLButtonElement>(
-    ".appointment-form-buttons button:last-child",
+    ".appointment-cancel",
   )?.click();
 }
 

@@ -6,6 +6,10 @@
 // the demo account (AD #138 Demo Entry And Seed), which asks Google for a
 // refresh token to store (see demo-calendar-access.server.ts).
 import {
+  isBinReturnTarget,
+  type BinReturnTarget,
+} from "./binned-projects-api";
+import {
   generateRandomString,
   symmetricDecrypt,
   symmetricEncrypt,
@@ -37,6 +41,10 @@ export type CalendarGrant = {
   returnProjectId: string | null;
   // Whether to open the project's new appointment form on return.
   openForm: boolean;
+  // Where to return the browser for the Bin (AD #72 Edit And Delete
+  // Appointments): the Bin page, or the dashboard to clear expired projects.
+  // Missing for other grants.
+  returnPage?: BinReturnTarget;
   // Whether this is Robin's grant to store the demo account's access.
   storeAccess: boolean;
   expiresAt: number;
@@ -168,6 +176,7 @@ export async function startCalendarGrant(
     timeZone,
     returnProjectId = null,
     openForm = false,
+    returnPage,
     storeAccess = false,
     now,
   }: {
@@ -179,6 +188,7 @@ export async function startCalendarGrant(
     timeZone: string | null;
     returnProjectId?: string | null;
     openForm?: boolean;
+    returnPage?: BinReturnTarget;
     storeAccess?: boolean;
     now: number;
   },
@@ -190,6 +200,7 @@ export async function startCalendarGrant(
     timeZone,
     returnProjectId,
     openForm,
+    ...(returnPage ? { returnPage } : {}),
     storeAccess,
     expiresAt: now + calendarGrantLifetime,
   };
@@ -233,6 +244,7 @@ function isCalendarGrant(value: unknown): value is CalendarGrant {
     (grant.returnProjectId === null ||
       typeof grant.returnProjectId === "string") &&
     typeof grant.openForm === "boolean" &&
+    (grant.returnPage === undefined || isBinReturnTarget(grant.returnPage)) &&
     typeof grant.storeAccess === "boolean" &&
     typeof grant.expiresAt === "number"
   );

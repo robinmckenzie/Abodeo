@@ -4,6 +4,7 @@
 import { applyProjectChanges, findConflictingFields } from "./project-changes";
 import { buildCopyId, type ProjectStore } from "./project-store.server";
 import { serialiseProject, sortProjects, type Project } from "./projects";
+import { binPeriodMs } from "./projects-api";
 
 export function createMemoryProjectStore() {
   const accounts = new Map<string, Map<string, Project>>();
@@ -110,6 +111,17 @@ export function createMemoryProjectStore() {
       binOf(userId).delete(id);
       projectsOf(userId).set(id, binned.project);
       return { kind: "done" };
+    },
+    async listExpiredBin(userId) {
+      calls.push(userId);
+      const cutoff = Date.now() - binPeriodMs;
+      return [...binOf(userId)]
+        .filter(([, { at }]) => Date.parse(at) <= cutoff)
+        .map(([id]) => id);
+    },
+    async isBinned(userId, id) {
+      calls.push(userId);
+      return binOf(userId).has(id);
     },
     async deletePermanently(userId, id) {
       calls.push(userId);

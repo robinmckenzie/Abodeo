@@ -93,6 +93,37 @@ function add(test: TestSetUp, body: Record<string, unknown>, cookie?: string) {
   return handleAppointmentRequest(post(body, { cookie }), test.dependencies);
 }
 
+function send(
+  method: "PUT" | "DELETE",
+  test: TestSetUp,
+  body: Record<string, unknown>,
+  options: Options & { origin?: string } = {},
+) {
+  return handleAppointmentRequest(
+    new Request(`${origin}/api/calendar/appointments`, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.origin ? { Origin: options.origin } : {}),
+        ...headersFor(options),
+      },
+      body: JSON.stringify(body),
+    }),
+    test.dependencies,
+  );
+}
+
+// Adds an appointment to the project and gives its event ID.
+async function addEvent(test: TestSetUp, cookie: string, projectId = "p-1") {
+  const response = await add(test, { ...timed, projectId }, cookie);
+  return ((await response.json()) as { appointment: { id: string } })
+    .appointment.id;
+}
+
+function storedEvents(test: TestSetUp) {
+  return [...test.calendar.calendars.values()].flatMap(({ events }) => events);
+}
+
 const titles = (listed: Listed) =>
   listed.appointments.map((appointment) => appointment.title);
 
@@ -134,12 +165,12 @@ describe("who may ask", () => {
       headers: { "Content-Type": "text/plain", "X-Abodeo-Account": "user-1" },
       body: "{}",
     });
-    const put = new Request(`${origin}/api/calendar/appointments`, {
-      method: "PUT",
+    const patch = new Request(`${origin}/api/calendar/appointments`, {
+      method: "PATCH",
     });
 
     const statuses = [];
-    for (const request of [crossSite, text, put]) {
+    for (const request of [crossSite, text, patch]) {
       statuses.push(
         (await handleAppointmentRequest(request, test.dependencies)).status,
       );
@@ -292,6 +323,152 @@ describe("adding appointments", () => {
     test.calendar.failures.insertCalendar = "google_500";
     expect((await add(test, timed, cookie)).status).toBe(503);
     expect(test.failures).toContainEqual(["create", "google_500"]);
+  });
+});
+
+describe("editing appointments", () => {
+  it("replaces the whole event, keeping its project, and gives it back", async () => {
+    const test = setUp();
+    const cookie = await tokenCookie();
+    const eventId = await addEvent(test, cookie);
+
+    const response = await send(
+      "PUT",
+      test,
+      {
+        ...timed,
+        eventId,
+        title: "Survey",
+        notes: "",
+        allDay: true,
+        start: "2026-11-03",
+        end: "",
+      },
+      { cookie },
+    );
+
+    expect(response.status).toBe(200);
+    expect(storedEvents(test)).toEqual([
+      {
+        id: eventId,
+        summary: "Survey",
+        description: "",
+        start: { date: "2026-11-03" },
+        end: { date: "2026-11-04" },
+        extendedProperties: { private: { abodeoProject: "p-1" } },
+      },
+    ]);
+    expect(await response.json()).toEqual({
+      appointment: {
+        id: eventId,
+        title: "Survey",
+        notes: "",
+        allDay: true,
+        start: "2026-11-03",
+        end: "2026-11-04",
+      },
+    });
+  });
+
+  it("refuses bad fields, another project's event and another site, changing nothing", async () => {
+    const test = setUp();
+    const cookie = await tokenCookie();
+    const eventId = await addEvent(test, cookie, "p-2");
+    const before = structuredClone(storedEvents(test));
+
+    const statuses = [];
+    for (const [body, options] of [
+      [{ ...timed, projectId: "p-2", eventId, title: "" }, { cookie }],
+      [{ ...timed, projectId: "p-2", eventId: "a/b" }, { cookie }],
+      [{ ...timed, projectId: "p-2" }, { cookie }],
+      [{ ...timed, eventId }, { cookie }],
+      [{ ...timed, eventId: "event-99" }, { cookie }],
+      [
+        { ...timed, projectId: "p-2", eventId },
+        { cookie, origin: "https://evil.example" },
+      ],
+    ] as const) {
+      statuses.push((await send("PUT", test, body, options)).status);
+    }
+
+    expect(statuses).toEqual([400, 400, 400, 404, 404, 403]);
+    expect(storedEvents(test)).toEqual(before);
+  });
+
+  it("changes nothing and says so when the token has expired or Google refuses it", async () => {
+    const test = setUp();
+    const eventId = await addEvent(test, await tokenCookie());
+    const before = structuredClone(storedEvents(test));
+    const edit = { ...timed, eventId, title: "Changed" };
+
+    const expired = await send("PUT", test, edit, {
+      cookie: await tokenCookie("user-1", -minute),
+    });
+    test.calendar.failures.updateEvent = "google_401";
+    const refused = await send("PUT", test, edit, {
+      cookie: await tokenCookie(),
+    });
+    test.calendar.failures.updateEvent = "google_500";
+    const failed = await send("PUT", test, edit, {
+      cookie: await tokenCookie(),
+    });
+
+    expect(expired.status).toBe(401);
+    expect(await expired.json()).toEqual({ error: "token_expired" });
+    expect(refused.status).toBe(401);
+    expect(failed.status).toBe(503);
+    expect(test.failures).toContainEqual(["update", "google_500"]);
+    expect(storedEvents(test)).toEqual(before);
+  });
+});
+
+describe("deleting appointments", () => {
+  it("deletes the project's event only", async () => {
+    const test = setUp();
+    const cookie = await tokenCookie();
+    const kept = await addEvent(test, cookie, "p-2");
+    const eventId = await addEvent(test, cookie);
+
+    const other = await send(
+      "DELETE",
+      test,
+      { projectId: "p-1", eventId: kept },
+      { cookie },
+    );
+    const response = await send(
+      "DELETE",
+      test,
+      { projectId: "p-1", eventId },
+      { cookie },
+    );
+
+    expect(other.status).toBe(404);
+    expect(response.status).toBe(200);
+    expect(storedEvents(test).map(({ id }) => id)).toEqual([kept]);
+  });
+
+  it("deletes nothing and says so when the token has expired or Google fails", async () => {
+    const test = setUp();
+    const eventId = await addEvent(test, await tokenCookie());
+
+    const expired = await send(
+      "DELETE",
+      test,
+      { projectId: "p-1", eventId },
+      { cookie: await tokenCookie("user-1", -minute) },
+    );
+    test.calendar.failures.deleteEvent = "google_500";
+    const failed = await send(
+      "DELETE",
+      test,
+      { projectId: "p-1", eventId },
+      { cookie: await tokenCookie() },
+    );
+
+    expect(expired.status).toBe(401);
+    expect(failed.status).toBe(503);
+    expect(test.failures).toContainEqual(["delete", "google_500"]);
+    expect(storedEvents(test)).toHaveLength(1);
   });
 });
 
@@ -457,6 +634,21 @@ describe("an account with stored access", () => {
       expect(setCookie).toContain("HttpOnly");
       expect(setCookie).not.toContain(testRefreshedToken);
     }
+  });
+
+  it("edits and deletes with no token cookie, using a token from Google", async () => {
+    const test = await setUpStored();
+    const eventId = await addEvent(test, "");
+
+    const edited = await send("PUT", test, { ...timed, eventId, title: "New" });
+    const deleted = await send("DELETE", test, { projectId: "p-1", eventId });
+
+    expect(edited.status).toBe(200);
+    expect(deleted.status).toBe(200);
+    expect(storedEvents(test)).toEqual([]);
+    expect(new Set(test.calendar.tokensUsed)).toEqual(
+      new Set([testRefreshedToken]),
+    );
   });
 
   it("is ready to open the form, and then needs Google no more while the cookie lasts", async () => {

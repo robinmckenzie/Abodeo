@@ -43,56 +43,29 @@ function renderDialog(
 }
 
 describe("the delete window", () => {
-  it("names the project, lists what is lost with counts, and says what happens to appointments", () => {
+  it("names the project and says what the Bin keeps, losing nothing yet", () => {
     renderDialog();
     expect(
       screen.getByRole("heading", { name: "Delete “Bathroom”?" }),
     ).toBeTruthy();
-    expect(screen.getByText("3 tasks")).toBeTruthy();
-    expect(screen.getByText("2 images")).toBeTruthy();
     expect(
       screen.getByText(
-        "Its appointments stay in Google Calendar and are no longer shown in Abodeo.",
+        "Its 3 tasks, 2 images and 2 appointments are kept. You can restore it with them from the Bin for 2 days; after that they are deleted for good, including the appointments in Google Calendar.",
       ),
     ).toBeTruthy();
-  });
-
-  it("says its appointment stays, in the singular, for one", () => {
-    renderDialog({ appointmentCount: 1 });
-    expect(
-      screen.getByText(
-        "Its appointment stays in Google Calendar and is no longer shown in Abodeo.",
-      ),
-    ).toBeTruthy();
-  });
-
-  it("says nothing of appointments where there are none, and does not say how many where not known", () => {
-    renderDialog({ appointmentCount: 0 });
-    expect(screen.queryByText(/Google Calendar/)).toBeNull();
-    cleanup();
-    renderDialog({ appointmentCount: null });
-    expect(
-      screen.getByText(/^Any appointments stay in Google Calendar/),
-    ).toBeTruthy();
+    expect(screen.queryByText("You will lose:")).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
   });
 
   it("leaves out what the project does not have", () => {
     renderDialog({
       project: { title: "Empty", tasks: [] },
       imageCount: 0,
+      appointmentCount: 0,
+      mode: "permanent",
     });
     expect(screen.queryByText("You will lose:")).toBeNull();
     expect(screen.queryByRole("listitem")).toBeNull();
-  });
-
-  it("says the project can be restored from the Bin for 2 days, when signed in", () => {
-    renderDialog();
-    expect(
-      screen.getByText(
-        /restore it from the Bin for 2 days\. After that it may/,
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
   });
 
   it("starts with Cancel focused, and Cancel and Esc do not confirm", () => {
@@ -121,11 +94,19 @@ describe("the delete window", () => {
     expect(screen.queryByText(/Google Calendar/)).toBeNull();
   });
 
-  it("says a permanent delete cannot be undone, without mentioning the Bin", () => {
+  it("says a permanent delete loses everything, appointments too, and cannot be undone", () => {
     renderDialog({ mode: "permanent" });
     expect(
       screen.getByRole("heading", { name: "Delete “Bathroom” permanently?" }),
     ).toBeTruthy();
+    expect(screen.getByText("You will lose:")).toBeTruthy();
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent),
+    ).toEqual([
+      "3 tasks",
+      "2 images",
+      "2 appointments, deleted from Google Calendar",
+    ]);
     expect(screen.getByText("This cannot be undone.")).toBeTruthy();
     expect(screen.queryByText(/Bin/)).toBeNull();
     expect(

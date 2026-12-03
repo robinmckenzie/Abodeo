@@ -69,8 +69,13 @@ export type CreateAppointmentRequest = AppointmentFields & {
   timeZone: string | null;
 };
 
-export type CreateAppointmentError =
-  "token_expired" | "invalid" | "unavailable";
+export type UpdateAppointmentRequest = CreateAppointmentRequest & {
+  eventId: string;
+};
+
+export type DeleteAppointmentRequest = { projectId: string; eventId: string };
+
+export type AppointmentWriteError = "token_expired" | "invalid" | "unavailable";
 
 export type AppointmentProblem =
   | "title-missing"
@@ -118,19 +123,65 @@ export function addOneDay(date: string) {
   return `${pad(next.getUTCFullYear(), 4)}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
 }
 
-// An hour after a wall time, "YYYY-MM-DDTHH:mm", or "" if it is not one.
-// Plain clock arithmetic: Google places the result in the time zone.
-export function addOneHour(wallTime: string) {
+// Wall times as clock readings, with no time zone: Google places them in it.
+function readWallTime(wallTime: string) {
   const match = wallTimeShape.exec(wallTime);
-  if (!match || !isWallTime(wallTime)) return "";
-  const next = new Date(
-    Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4] + 1, +match[5]),
-  );
-  return `${pad(next.getUTCFullYear(), 4)}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}T${pad(next.getUTCHours())}:${pad(next.getUTCMinutes())}`;
+  if (!match || !isWallTime(wallTime)) return null;
+  return Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4], +match[5]);
+}
+
+function formatWallTime(time: number) {
+  const date = new Date(time);
+  return `${pad(date.getUTCFullYear(), 4)}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+}
+
+const hour = 60 * 60 * 1000;
+
+// An hour after a wall time, "YYYY-MM-DDTHH:mm", or "" if it is not one.
+export function addOneHour(wallTime: string) {
+  const time = readWallTime(wallTime);
+  return time === null ? "" : formatWallTime(time + hour);
+}
+
+// The end for a start moved from `start` to `newStart`, keeping the
+// appointment's length. An hour if that length is not a real one.
+export function moveEnd(start: string, end: string, newStart: string) {
+  const to = readWallTime(newStart);
+  if (to === null) return end;
+  const from = readWallTime(start);
+  const until = readWallTime(end);
+  const length =
+    from !== null && until !== null && until > from ? until - from : hour;
+  return formatWallTime(to + length);
 }
 
 function countCharacters(text: string) {
   return Array.from(text).length;
+}
+
+// An instant as a wall time in the browser's own time zone,
+// "YYYY-MM-DDTHH:mm", or "" if it cannot be read.
+function formatLocalWallTime(instant: string) {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+// The form's fields for an appointment being edited. A timed appointment's
+// start and end become wall times in the browser's time zone. An all-day
+// appointment is edited as its first day.
+export function readAppointmentFields(
+  appointment: Appointment,
+): AppointmentFields {
+  const { title, notes, allDay, start, end } = appointment;
+  if (allDay) return { title, notes, allDay, start, end: "" };
+  return {
+    title,
+    notes,
+    allDay,
+    start: formatLocalWallTime(start),
+    end: formatLocalWallTime(end),
+  };
 }
 
 // The fields cleaned for Google, or the first problem. An all-day

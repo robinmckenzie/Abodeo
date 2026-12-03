@@ -33,6 +33,7 @@ export function createMemoryGoogleCalendar() {
     insertCalendar?: string;
     insertEvent?: string;
     listEvents?: string;
+    updateEvent?: string;
     deleteEvent?: string;
     deleteCalendar?: string;
   } = {};
@@ -72,13 +73,23 @@ export function createMemoryGoogleCalendar() {
         )
         .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
     },
+    async updateEvent(accessToken, calendarId, eventId, event) {
+      tokensUsed.push(accessToken);
+      fail("updateEvent");
+      const found = calendars.get(calendarId)?.events;
+      const index = found?.findIndex(({ id }) => id === eventId) ?? -1;
+      if (!found || index < 0) return "not-found";
+      const record = { ...event, id: eventId };
+      found[index] = record;
+      return record;
+    },
     async deleteEvent(accessToken, calendarId, eventId) {
       tokensUsed.push(accessToken);
       fail("deleteEvent");
       const found = calendars.get(calendarId)?.events;
       const index = found?.findIndex(({ id }) => id === eventId) ?? -1;
-      if (!found || index < 0) throw new GoogleCalendarError("google_404");
-      found.splice(index, 1);
+      // Like Google, an event already gone counts as deleted.
+      if (found && index >= 0) found.splice(index, 1);
     },
     async deleteCalendar(accessToken, calendarId) {
       tokensUsed.push(accessToken);
@@ -201,8 +212,11 @@ export function createFakeCalendarDependencies() {
   const demoAccess = createMemoryDemoAccessStore();
   // Who may store the demo account's access: nobody, until a test says.
   const demoManagers = new Set<string>();
-  // The accounts' projects, as "userId/projectId".
+  // The accounts' projects, as "userId/projectId", those in the Bin, and
+  // those binned for longer than the cooling-off period.
   const projects = new Set<string>();
+  const binned = new Set<string>();
+  const expired = new Set<string>();
   const dependencies: CalendarDependencies = {
     secret: testSecret,
     isSecure: false,
@@ -215,6 +229,17 @@ export function createFakeCalendarDependencies() {
     },
     hasProject: async (userId, projectId) =>
       projects.has(`${userId}/${projectId}`),
+    bin: {
+      isBinned: async (userId, projectId) =>
+        binned.has(`${userId}/${projectId}`),
+      listExpiredBin: async (userId) =>
+        [...expired]
+          .filter((key) => key.startsWith(`${userId}/`) && binned.has(key))
+          .map((key) => key.slice(userId.length + 1)),
+      deletePermanently: async (userId, projectId) => ({
+        kind: binned.delete(`${userId}/${projectId}`) ? "done" : "not-found",
+      }),
+    },
   };
   return {
     dependencies,
@@ -224,5 +249,7 @@ export function createFakeCalendarDependencies() {
     demoAccess,
     demoManagers,
     projects,
+    binned,
+    expired,
   };
 }

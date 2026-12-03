@@ -15,7 +15,6 @@ import { AssigneeTuningPanel } from "../projects/assignee-tuning-panel";
 import {
   binAccountProject,
   createAccountProject,
-  deleteAccountProjectPermanently,
   importProjects,
   openAccountProject,
   setPageLeaving,
@@ -68,6 +67,9 @@ import {
   readProjectReturn,
   removeProjectReturn,
 } from "../calendar/appointments-api";
+import { deleteBinnedProject } from "../calendar/binned-projects-client";
+import { useClearExpiredBin } from "../calendar/use-clear-expired-bin";
+import { describeBinPeriod } from "../projects/delete-project";
 import { isReconnectBlockedBy } from "../calendar/use-project-appointments";
 import { ProjectWindow } from "../projects/project-window";
 import {
@@ -910,6 +912,16 @@ export default function Dashboard() {
 
   const isAccountReady = view.kind === "account" && view.state === "ready";
 
+  // Projects past their time in the Bin are removed for good, with their
+  // appointments, once the account's projects load (AD #72 Edit And Delete
+  // Appointments).
+  const binClearing = useClearExpiredBin({
+    accountId: view.kind === "account" ? view.accountId : null,
+    isReady: isAccountReady,
+    onCleared: refreshBinCount,
+    onBeforeLeave: prepareToLeave,
+  });
+
   // Google returns the browser to a project (AD #70 Add Appointments To
   // Projects) as ?project=<id>, with the result of the grant. Read once, as
   // the address is then cleaned. The project opens once the account's
@@ -1057,8 +1069,20 @@ export default function Dashboard() {
           noteAccountFailure(binned.reason);
           continue;
         }
-        await whileSending(deleteAccountProjectPermanently(view.accountId, id));
+        // Its appointment, if the tour added one, is deleted from Google too.
+        // If that fails, the project stays in the Bin, to be cleared with its
+        // appointment once its time there is up, and the Bin counts it.
+        const deleted = await whileSending(
+          deleteBinnedProject(view.accountId, id),
+        );
         source.removeProject(view.generation, id);
+        if (!deleted.ok) {
+          refreshBinCount();
+          showMessage(
+            "The tour's project could not be deleted for good just now, so it is in the Bin.",
+            true,
+          );
+        }
       }
     }
   };
@@ -1450,6 +1474,45 @@ export default function Dashboard() {
               type="button"
               className="button-secondary button-small"
               onClick={dismissMoveNotice}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+        {binClearing.notice === "connect" && (
+          <div className="dashboard-notice dashboard-move-notice" role="status">
+            <p>
+              A project in the Bin is past its {describeBinPeriod()}. Connect
+              Google Calendar so that Abodeo can delete it for good with its
+              appointments. Until then it stays in the Bin.
+            </p>
+            <button
+              type="button"
+              className="button-secondary button-small"
+              onClick={() => void binClearing.connect()}
+            >
+              Connect Google Calendar
+            </button>
+            <button
+              type="button"
+              className="button-secondary button-small"
+              onClick={binClearing.dismiss}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+        {binClearing.notice === "failed" && (
+          <div className="dashboard-notice dashboard-move-notice" role="alert">
+            <p>
+              A project in the Bin is past its {describeBinPeriod()}, but it
+              and its appointments could not be deleted just now, so it stays
+              in the Bin for now.
+            </p>
+            <button
+              type="button"
+              className="button-secondary button-small"
+              onClick={binClearing.dismiss}
             >
               Dismiss
             </button>

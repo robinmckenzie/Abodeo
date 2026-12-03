@@ -3114,11 +3114,44 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 }
 
 .appointment-entry {
+  border-top: 1px solid var(--divider);
+}
+
+/* Each appointment is a button that opens its form (AD #72). */
+.appointment-open {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  padding: 0.625rem 0;
-  border-top: 1px solid var(--divider);
+  width: 100%;
+  padding: 0.625rem 0.375rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.appointment-open:hover:not(:disabled) {
+  background: var(--row-tint);
+}
+
+.appointment-open:disabled {
+  cursor: default;
+}
+
+/* Its bin sat half a pixel high. */
+.appointment-delete svg {
+  position: relative;
+  top: 0.5px;
+}
+
+/* Cancel and Save, with Reconnect when shown, on the right. */
+.appointment-form-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
 .appointment-entry .due-date-icon {
@@ -3152,6 +3185,9 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   flex-direction: column;
   gap: 0.25rem;
   margin: 0.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
   font-size: 0.875rem;
 }
 

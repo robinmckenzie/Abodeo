@@ -50,10 +50,31 @@ const ada = { name: "Ada Lovelace", email: "ada@example.com" };
 function fakeServer({ isSignedIn = true } = {}) {
   const projects = createMemoryProjectStore();
   const calls: string[] = [];
+  const bodies: unknown[] = [];
+  // What the Calendar's Bin endpoint answers (AD #72).
+  const calendar = {
+    count: { status: "ok", count: 0 } as unknown,
+    deleteStatus: 200,
+    deleteBody: {} as unknown,
+  };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (path: string, init: RequestInit = {}) => {
       calls.push(`${init.method ?? "GET"} ${path}`);
+      if (init.body) bodies.push(JSON.parse(String(init.body)));
+      if (path.startsWith("/api/calendar/binned-projects")) {
+        if (init.method !== "DELETE") return Response.json(calendar.count);
+        if (calendar.deleteStatus === 200) {
+          const { projectId } = JSON.parse(String(init.body));
+          await projects.store.deletePermanently("ada", projectId);
+        }
+        return Response.json(calendar.deleteBody, {
+          status: calendar.deleteStatus,
+        });
+      }
+      if (path === "/api/calendar/test-appointment") {
+        return Response.json({ url: "https://accounts.google.com/grant" });
+      }
       if (path.startsWith("/api/projects")) {
         return handleProjectsRequest(
           new Request(`http://localhost${path}`, {
@@ -88,17 +109,17 @@ function fakeServer({ isSignedIn = true } = {}) {
       return new Response(null, { status: 404 });
     }),
   );
-  return { projects, calls };
+  return { projects, calls, bodies, calendar };
 }
 
-async function renderBin() {
+async function renderBin(entry = "/bin") {
   const Stub = createRoutesStub(
     withAppLayout([
       { path: "/bin", Component: Bin },
       { path: "/dashboard", Component: () => <p>Dashboard</p> },
     ]),
   );
-  render(<Stub initialEntries={["/bin"]} />);
+  render(<Stub initialEntries={[entry]} />);
   for (let i = 0; i < 5; i++) await act(async () => {});
 }
 
@@ -184,6 +205,81 @@ describe("the Bin page", () => {
     );
     expect(server.projects.bins.get("ada")?.has("a1")).toBe(false);
     expect(screen.getByText("The Bin is empty.")).toBeTruthy();
+  });
+
+  it("names the appointments to be deleted from Google Calendar, and deletes them with the project", async () => {
+    const server = fakeServer();
+    server.calendar.count = { status: "ok", count: 2 };
+    await binProject(server, "a1", "Shed", 60_000);
+    await renderBin();
+    await click(
+      within(row("Shed")).getByRole("button", { name: "Delete permanently" }),
+    );
+
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByText("2 appointments, deleted from Google Calendar"),
+    ).toBeTruthy();
+    await click(
+      within(dialog).getByRole("button", { name: "Delete permanently" }),
+    );
+
+    expect(server.calls).toContain("DELETE /api/calendar/binned-projects");
+    expect(server.projects.bins.get("ada")?.has("a1")).toBe(false);
+  });
+
+  it("goes through Google, back to the Bin, before confirming when the token is not good enough", async () => {
+    const server = fakeServer();
+    server.calendar.count = { status: "needs-grant" };
+    await binProject(server, "a1", "Shed", 60_000);
+    // jsdom cannot leave the page, and says so.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await renderBin();
+    await click(
+      within(row("Shed")).getByRole("button", { name: "Delete permanently" }),
+    );
+
+    expect(server.calls).toContain("POST /api/calendar/test-appointment");
+    expect(server.bodies).toContainEqual(
+      expect.objectContaining({ returnTo: "bin" }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(server.projects.bins.get("ada")?.has("a1")).toBe(true);
+  });
+
+  it("keeps the project in the Bin and says so when its appointments cannot be deleted", async () => {
+    const server = fakeServer();
+    server.calendar.count = { status: "ok", count: 1 };
+    server.calendar.deleteStatus = 503;
+    server.calendar.deleteBody = { error: "unavailable" };
+    await binProject(server, "a1", "Shed", 60_000);
+    await renderBin();
+    await click(
+      within(row("Shed")).getByRole("button", { name: "Delete permanently" }),
+    );
+    await click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Delete permanently",
+      }),
+    );
+
+    expect(
+      within(screen.getByRole("dialog")).getByRole("alert").textContent,
+    ).toMatch(/^Not deleted: .* it stays in the Bin\.$/);
+    expect(server.projects.bins.get("ada")?.has("a1")).toBe(true);
+  });
+
+  it("says why Google did not connect on return, once, and asks for nothing", async () => {
+    const server = fakeServer();
+    await renderBin("/bin?calendar=denied");
+
+    // Only the Bin says so, not the account menu's Calendar test.
+    expect(screen.getByText(/^Calendar access was not given/).textContent).toBe(
+      "Calendar access was not given, so the project's appointments cannot be deleted. It stays in the Bin.",
+    );
+    expect(server.calls.some((call) => call.includes("/api/calendar"))).toBe(
+      false,
+    );
   });
 
   it("says when the Bin is empty", async () => {

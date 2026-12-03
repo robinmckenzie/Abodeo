@@ -59,8 +59,7 @@ type Route =
   | { kind: "save"; id: string }
   | { kind: "list-bin" }
   | { kind: "remove"; id: string }
-  | { kind: "restore"; id: string }
-  | { kind: "delete-permanently"; id: string };
+  | { kind: "restore"; id: string };
 
 function findRoute(request: Request): Route | Response {
   const { pathname } = new URL(request.url);
@@ -91,11 +90,6 @@ function findRoute(request: Request): Route | Response {
   }
   if (action === "restore") {
     return method === "POST" ? { kind: "restore", id } : notAllowed();
-  }
-  if (action === "permanent") {
-    return method === "DELETE"
-      ? { kind: "delete-permanently", id }
-      : notAllowed();
   }
   if (action !== undefined) return respondWithProjectError(404, "not_found");
   if (method === "GET") return { kind: "read", id };
@@ -176,15 +170,14 @@ export async function handleProjectsRequest(
       case "list-bin":
         return respondWithJson(200, await run(store.listBin(userId)));
 
+      // Removing a project for good is the Calendar's Bin endpoint, so that
+      // its appointments go too (AD #72 Edit And Delete Appointments).
       case "remove":
-      case "restore":
-      case "delete-permanently": {
+      case "restore": {
         const outcome = await run(
           route.kind === "remove"
             ? store.remove(userId, route.id)
-            : route.kind === "restore"
-              ? store.restore(userId, route.id)
-              : store.deletePermanently(userId, route.id),
+            : store.restore(userId, route.id),
         );
         if (outcome.kind === "not-found") {
           return respondWithProjectError(404, "not_found");

@@ -102,6 +102,11 @@ type Server = {
   addedAppointments: Record<string, unknown>[];
   // Whether a request for the list is left unanswered.
   holdAppointments: boolean;
+  // What clearing the expired Bin projects answers (AD #72). A project
+  // cleared is taken out of the Bin.
+  binClearAnswer: unknown;
+  // The status removing a binned project for good answers. A 200 removes it.
+  binDeleteStatus: number;
   calls: string[];
   hang: boolean;
   // The account's projects, behind the real projects endpoints.
@@ -132,6 +137,8 @@ function fakeServer(overrides: Partial<Server> = {}) {
     addStatus: 200,
     addedAppointments: [],
     holdAppointments: false,
+    binClearAnswer: { status: "done", cleared: 0 },
+    binDeleteStatus: 200,
     calls: [],
     hang: false,
     projects: createMemoryProjectStore(),
@@ -238,6 +245,23 @@ function fakeServer(overrides: Partial<Server> = {}) {
         case "/api/calendar/test-appointment":
           server.calendarBodies.push(JSON.parse(String(init.body)));
           return new Response("{}", { status: server.calendarStatus });
+        case "/api/calendar/binned-projects":
+          if (init.method === "DELETE") {
+            if (server.binDeleteStatus !== 200) {
+              return Response.json(
+                { error: "unavailable" },
+                { status: server.binDeleteStatus },
+              );
+            }
+            const { projectId } = JSON.parse(String(init.body));
+            await server.projects.store.deletePermanently("ada", projectId);
+            return Response.json({});
+          }
+          if (init.method !== "POST") break;
+          if ((server.binClearAnswer as { cleared?: number }).cleared) {
+            server.projects.bins.get("ada")?.clear();
+          }
+          return Response.json(server.binClearAnswer);
       }
       if (path.startsWith("/api/calendar/appointments")) {
         if (init.method === "POST") {
@@ -1230,20 +1254,21 @@ describe("a signed-in account's projects (AD #41)", () => {
       return screen.getByRole("dialog", { name: `Delete “${title}”?` });
     }
 
-    it("lists what is lost and the Bin's two days, and puts nothing in the Bin until confirmed", async () => {
+    it("says what the Bin keeps for two days, and puts nothing in the Bin until confirmed", async () => {
       const server = fakeServer({ session: ada });
       const dialog = await openDeleteWindow(server);
 
-      expect(within(dialog).getByText("2 tasks")).toBeTruthy();
       expect(
-        within(dialog).getByText(/restore it from the Bin for 2 days/),
+        within(dialog).getByText(
+          /^Its 2 tasks are kept\. You can restore it with them from the Bin for 2 days/,
+        ),
       ).toBeTruthy();
       await click(within(dialog).getByRole("button", { name: "Cancel" }));
       expect(binned(server)).toBeUndefined();
       expect(accountProject(server, "a1")).toBeTruthy();
     });
 
-    it("says its appointment stays for one, and nothing of appointments for none", async () => {
+    it("counts the open project's appointments as kept, and says nothing of Google for none", async () => {
       const server = fakeServer({ session: ada });
       server.appointmentsAnswer = {
         status: "ok",
@@ -1260,7 +1285,9 @@ describe("a signed-in account's projects (AD #41)", () => {
       };
       const dialog = await openDeleteWindow(server);
       expect(
-        within(dialog).getByText(/^Its appointment stays in Google Calendar/),
+        within(dialog).getByText(
+          /^Its 2 tasks and 1 appointment are kept\..*including the appointment in Google Calendar\.$/,
+        ),
       ).toBeTruthy();
       await click(within(dialog).getByRole("button", { name: "Cancel" }));
       cleanup();
@@ -1539,13 +1566,13 @@ describe("images on the dashboard (AD #48)", () => {
     await drop([png("a.png")]);
     await click(screen.getByRole("button", { name: "Delete project" }));
     const dialog = screen.getByRole("dialog", { name: "Delete “Shed”?" });
-    expect(within(dialog).getByText("1 image")).toBeTruthy();
+    expect(within(dialog).getByText(/^Its 1 image is kept/)).toBeTruthy();
     await click(within(dialog).getByRole("button", { name: "Cancel" }));
     await drop([png("b.png")]);
     await click(screen.getByRole("button", { name: "Delete project" }));
     expect(
       within(screen.getByRole("dialog", { name: "Delete “Shed”?" })).getByText(
-        "2 images",
+        /^Its 2 images are kept/,
       ),
     ).toBeTruthy();
   });
@@ -1761,7 +1788,7 @@ describe("task photos on the dashboard (AD #67)", () => {
     await dropOn(document.body, [png()]);
     await click(screen.getByRole("button", { name: "Delete project" }));
     const dialog = screen.getByRole("dialog", { name: "Delete “Shed”?" });
-    expect(within(dialog).getByText("3 images")).toBeTruthy();
+    expect(within(dialog).getByText(/ 3 images are kept/)).toBeTruthy();
   });
 
   describe("the account's allowance, once task photos are removed", () => {
@@ -2240,6 +2267,114 @@ describe("returning from Google to a project (AD #70)", () => {
   });
 });
 
+describe("clearing the expired Bin projects (AD #72)", () => {
+  const ada = { name: "Ada Lovelace", email: "ada@example.com" };
+
+  async function settle() {
+    for (let i = 0; i < 5; i++) await act(async () => {});
+  }
+
+  const clearCalls = (server: Server) =>
+    server.calls.filter(
+      (call) => call === "POST /api/calendar/binned-projects",
+    );
+
+  async function serverWithBinned(overrides: Partial<Server> = {}) {
+    const server = fakeServer({ session: ada, ...overrides });
+    await server.projects.store.create("ada", "old", {
+      title: "Old",
+      notes: "",
+      assignee: "unassigned",
+      dueDate: null,
+      tasks: [],
+    });
+    await server.projects.store.remove("ada", "old");
+    return server;
+  }
+
+  it("clears once when the projects load, and the Bin's count follows", async () => {
+    const server = await serverWithBinned({
+      binClearAnswer: { status: "done", cleared: 1 },
+    });
+    await renderDashboard();
+    await settle();
+
+    expect(clearCalls(server)).toHaveLength(1);
+    // The count read again after clearing: the Bin is empty.
+    expect(screen.getByRole("link", { name: "Bin" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Bin (1)" })).toBeNull();
+  });
+
+  it("goes through Google by itself, back to the dashboard, when the token has ended", async () => {
+    const server = await serverWithBinned({
+      binClearAnswer: { status: "needs-grant" },
+    });
+    await renderDashboard();
+    await settle();
+
+    expect(server.calendarBodies).toContainEqual(
+      expect.objectContaining({ returnTo: "expired-bin" }),
+    );
+  });
+
+  it("offers Connect, without going through Google, straight after a refusal", async () => {
+    const server = await serverWithBinned({
+      binClearAnswer: { status: "needs-grant" },
+    });
+    await renderDashboard("?bin=expired&calendar=denied");
+    await settle();
+
+    expect(server.calendarBodies).toEqual([]);
+    expect(
+      screen.getByText(/^A project in the Bin is past its 2 days\. Connect/),
+    ).toBeTruthy();
+    // The account menu's Calendar test leaves this return alone.
+    expect(screen.queryByText(/so no appointment was created/)).toBeNull();
+
+    await click(
+      screen.getByRole("button", { name: "Connect Google Calendar" }),
+    );
+
+    expect(server.calendarBodies).toContainEqual(
+      expect.objectContaining({ returnTo: "expired-bin" }),
+    );
+  });
+
+  it("says a project stays in the Bin when it or its appointments cannot be deleted", async () => {
+    await serverWithBinned({ binClearAnswer: { status: "unavailable" } });
+    await renderDashboard();
+    await settle();
+
+    expect(
+      screen.getByText(/could not be deleted just now, so it stays in the Bin/),
+    ).toBeTruthy();
+  });
+
+  it("says so too when Abodeo itself fails", async () => {
+    const server = await serverWithBinned();
+    server.binClearAnswer = { error: "unavailable" };
+    await renderDashboard();
+    await settle();
+
+    expect(
+      screen.getByText(/could not be deleted just now, so it stays in the Bin/),
+    ).toBeTruthy();
+  });
+
+  it("does not go through Google by itself after a refusal on returning to a project", async () => {
+    const server = await serverWithBinned({
+      binClearAnswer: { status: "needs-grant" },
+    });
+    await renderDashboard("?project=old&calendar=denied");
+    await settle();
+
+    expect(server.calendarBodies).toEqual([]);
+    expect(
+      screen.getByRole("button", { name: "Connect Google Calendar" }),
+    ).toBeTruthy();
+  });
+});
+
 describe("the tour's appointment (AD #161 Tour Appointment)", () => {
   const pace = { ...tourPace };
   beforeEach(() => {
@@ -2279,7 +2414,7 @@ describe("the tour's appointment (AD #161 Tour Appointment)", () => {
     );
   const saveButton = () =>
     document.querySelector<HTMLButtonElement>(
-      ".appointment-form-buttons button:first-child",
+      ".appointment-save",
     )!;
   const entries = () =>
     [...document.querySelectorAll(".project-window .appointment-title")].map(
@@ -2478,6 +2613,10 @@ describe("the tour's appointment (AD #161 Tour Appointment)", () => {
     refreshProjects();
     await renderTour({ restartTour: true });
     await waitFor(() => expect(savedProjects(server)).toHaveLength(0));
+    // Removed for good through the Calendar's Bin endpoint (AD #72), which
+    // deletes its appointment from Google too.
+    expect(server.calls).toContain("DELETE /api/calendar/binned-projects");
+    expect(server.projects.bins.get("ada")?.size ?? 0).toBe(0);
     await reachAppointment();
     await pressAndWait("Next", "In Google Calendar");
     expect(description()).toBe(tourAppointmentAddedText);
@@ -2487,5 +2626,27 @@ describe("the tour's appointment (AD #161 Tour Appointment)", () => {
       first.id,
       second.id,
     ]);
+  }, 30_000);
+
+  it("Restart tour says so, and leaves the project in the Bin, when it cannot be deleted for good", async () => {
+    const server = signedIn();
+    server.binDeleteStatus = 503;
+    await renderTour({ startTour: true });
+    await reachAppointment();
+    const [first] = savedProjects(server);
+    fireEvent.click(document.querySelector(".tour-skip")!);
+    cleanup();
+    refreshProjects();
+    await renderTour({ restartTour: true });
+    await waitFor(() => expect(savedProjects(server)).toHaveLength(0));
+
+    expect(server.projects.bins.get("ada")?.has(first.id)).toBe(true);
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "The tour's project could not be deleted for good just now, so it is in the Bin.",
+        ),
+      ).toBeTruthy(),
+    );
   }, 30_000);
 });

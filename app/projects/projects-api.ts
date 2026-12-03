@@ -31,10 +31,6 @@ export function buildRestorePath(id: string) {
   return `${buildProjectPath(id)}/restore`;
 }
 
-export function buildPermanentDeletePath(id: string) {
-  return `${buildProjectPath(id)}/permanent`;
-}
-
 // A project id made by the browser.
 export function isProjectId(value: unknown): value is string {
   return typeof value === "string" && /^[\w-]{1,100}$/.test(value);

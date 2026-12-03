@@ -11,6 +11,10 @@ import {
   isAppointmentPath,
 } from "../calendar/appointment-handler.server";
 import {
+  handleBinnedProjectRequest,
+  isBinnedProjectsPath,
+} from "../calendar/binned-project-handler.server";
+import {
   clearCalendarTokenCookie,
   createCalendarTokenCookie,
 } from "../calendar/calendar-token.server";
@@ -189,6 +193,7 @@ export function openNeonAccountRuntime(config: AccountConfig): AccountRuntime {
     },
     hasProject: async (userId, projectId) =>
       (await projects.read(userId, projectId)).kind !== "not-found",
+    bin: projects,
   };
   const seedAppointments: SeedAppointmentDependencies = calendarDependencies;
   return {
@@ -306,6 +311,7 @@ export function createAccountRequestHandler(
     const isSeedCalendar = pathname === accountSeedCalendarPath;
     const isCalendar = isCalendarPath(pathname);
     const isAppointments = isAppointmentPath(pathname);
+    const isBinnedProjects = isBinnedProjectsPath(pathname);
     const isImages = isImagesPath(pathname);
     const isPeople = isPeoplePath(pathname);
     const isProjects = !isImages && isProjectsPath(pathname);
@@ -320,6 +326,7 @@ export function createAccountRequestHandler(
       !isDemoActivityAccess &&
       !isCalendar &&
       !isAppointments &&
+      !isBinnedProjects &&
       !isProjects &&
       !isPeople &&
       !isImages &&
@@ -383,6 +390,12 @@ export function createAccountRequestHandler(
       }
       if (isAppointments) {
         return await handleAppointmentRequest(request, {
+          ...runtime.calendar,
+          readSessionUserId: runtime.readSessionUserId,
+        });
+      }
+      if (isBinnedProjects) {
+        return await handleBinnedProjectRequest(request, {
           ...runtime.calendar,
           readSessionUserId: runtime.readSessionUserId,
         });

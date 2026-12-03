@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,6 +50,8 @@ function fakeEndpoints() {
     connectionReady: true,
     createStatus: 200,
     createBody: { appointment: visit } as unknown,
+    changeStatus: 200,
+    changeBody: { appointment: visit } as unknown,
     calls: [] as Call[],
   };
   const fetchFn = vi.fn(async (path: string, init: RequestInit = {}) => {
@@ -72,13 +75,22 @@ function fakeEndpoints() {
           status: endpoints.createStatus,
         });
       }
+      if (method === "PUT" || method === "DELETE") {
+        return Response.json(endpoints.changeBody, {
+          status: endpoints.changeStatus,
+        });
+      }
       if (endpoints.listFails) throw new Error("offline");
       return Response.json(endpoints.list);
     }
     return new Response(null, { status: 404 });
   });
   const posts = () => endpoints.calls.filter(({ method }) => method === "POST");
-  return { ...endpoints, fetchFn, posts, endpoints };
+  const changes = () =>
+    endpoints.calls.filter(
+      ({ method }) => method === "PUT" || method === "DELETE",
+    );
+  return { ...endpoints, fetchFn, posts, changes, endpoints };
 }
 
 type Fakes = ReturnType<typeof fakeEndpoints>;
@@ -111,7 +123,7 @@ async function settle() {
   for (let i = 0; i < 5; i++) await act(async () => {});
 }
 
-async function click(name: string) {
+async function click(name: string | RegExp) {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
   });
@@ -384,12 +396,17 @@ describe("adding an appointment", () => {
     expect(end.value).toBeTruthy();
     expect(end.value).not.toBe(start.value);
 
-    // The end follows the start until it is chosen.
+    // The end follows the start, keeping the length, also once chosen.
     fireEvent.change(start, { target: { value: "2026-11-02T15:30" } });
     expect(end.value).toBe("2026-11-02T16:30");
     fireEvent.change(end, { target: { value: "2026-11-02T18:00" } });
     fireEvent.change(start, { target: { value: "2026-11-03T09:00" } });
-    expect(end.value).toBe("2026-11-02T18:00");
+    expect(end.value).toBe("2026-11-03T11:30");
+    // A half-typed start leaves the end, and the next full one keeps the length.
+    fireEvent.change(start, { target: { value: "" } });
+    expect(end.value).toBe("2026-11-03T11:30");
+    fireEvent.change(start, { target: { value: "2026-11-04T10:00" } });
+    expect(end.value).toBe("2026-11-04T12:30");
   });
 
   it("saves a timed appointment, then shows the list as Google now has it", async () => {
@@ -552,5 +569,220 @@ describe("adding an appointment", () => {
     document.removeEventListener("keydown", outer);
 
     expect(screen.queryByRole("group", { name: "New appointment" })).toBeNull();
+  });
+});
+
+describe("editing an appointment", () => {
+  const openVisit = () => click(/^Site visit/);
+
+  it("opens the appointment's form in its place, filled in, when the token is good", async () => {
+    const fakes = fakeEndpoints();
+    fakes.endpoints.list = {
+      status: "ok",
+      appointments: [
+        {
+          ...visit,
+          start: new Date(2026, 10, 2, 10, 0).toISOString(),
+          end: new Date(2026, 10, 2, 12, 0).toISOString(),
+        },
+      ],
+    };
+    await show(fakes);
+
+    await openVisit();
+
+    const form = screen.getByRole("group", { name: "Edit appointment" });
+    expect(form.closest(".appointment-entry")).toBeTruthy();
+    expect(screen.getByLabelText("Appointment title")).toHaveProperty(
+      "value",
+      "Site visit",
+    );
+    expect(screen.getByLabelText("Notes")).toHaveProperty(
+      "value",
+      "Bring keys",
+    );
+    const start = screen.getByLabelText("Starts") as HTMLInputElement;
+    const end = screen.getByLabelText("Ends") as HTMLInputElement;
+    expect(start.value).toBe("2026-11-02T10:00");
+    expect(end.value).toBe("2026-11-02T12:00");
+    // The end moves with the start, keeping the two hours.
+    fireEvent.change(start, { target: { value: "2026-11-03T09:00" } });
+    expect(end.value).toBe("2026-11-03T11:00");
+    expect(
+      screen.queryByRole("button", { name: "Add appointment" }),
+    ).toBeNull();
+  });
+
+  it("saves the change, then shows the list as Google now has it", async () => {
+    const fakes = fakeEndpoints();
+    await show(fakes);
+    await openVisit();
+    fireEvent.change(screen.getByLabelText("Appointment title"), {
+      target: { value: "Survey" },
+    });
+    fireEvent.click(screen.getByLabelText("All day"));
+    fireEvent.change(screen.getByLabelText("Day"), {
+      target: { value: "2026-11-05" },
+    });
+    const before = fakes.calls.length;
+
+    await click("Save");
+
+    expect(fakes.changes()).toEqual([
+      expect.objectContaining({
+        method: "PUT",
+        body: expect.objectContaining({
+          projectId: "p-1",
+          eventId: "e1",
+          title: "Survey",
+          allDay: true,
+          start: "2026-11-05",
+        }),
+      }),
+    ]);
+    expect(fakes.calls.slice(before).map(({ method }) => method)).toEqual([
+      "PUT",
+      "GET",
+    ]);
+    expect(
+      screen.queryByRole("group", { name: "Edit appointment" }),
+    ).toBeNull();
+  });
+
+  it("goes through Google first, back to the project with no form, when the token is missing or near expiry", async () => {
+    const fakes = fakeEndpoints();
+    fakes.endpoints.connectionReady = false;
+    const { navigate, onBeforeLeave } = await show(fakes);
+
+    await openVisit();
+
+    expect(onBeforeLeave).toHaveBeenCalledTimes(1);
+    expect(fakes.posts()[0].body).toMatchObject({
+      projectId: "p-1",
+      openForm: false,
+    });
+    expect(navigate).toHaveBeenCalledWith("https://accounts.google.com/grant");
+    expect(
+      screen.queryByRole("group", { name: "Edit appointment" }),
+    ).toBeNull();
+  });
+
+  it("shows an error, changing nothing, when the token ended with the form open", async () => {
+    const fakes = fakeEndpoints();
+    fakes.endpoints.changeStatus = 401;
+    fakes.endpoints.changeBody = { error: "token_expired" };
+    const { navigate } = await show(fakes);
+    await openVisit();
+
+    await click("Save");
+
+    expect(screen.getByText(tokenEndedMessage)).toBeTruthy();
+    expect(
+      screen.getByRole("group", { name: "Edit appointment" }),
+    ).toBeTruthy();
+
+    await click("Reconnect");
+
+    expect(fakes.posts().at(-1)?.body).toMatchObject({ openForm: false });
+    expect(navigate).toHaveBeenCalledWith("https://accounts.google.com/grant");
+  });
+
+  it("says the change could not be saved when Google fails, and keeps the form", async () => {
+    const fakes = fakeEndpoints();
+    fakes.endpoints.changeStatus = 503;
+    fakes.endpoints.changeBody = { error: "unavailable" };
+    await show(fakes);
+    await openVisit();
+
+    await click("Save");
+
+    expect(
+      screen.getByText("The appointment could not be saved. Please try again."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("group", { name: "Edit appointment" }),
+    ).toBeTruthy();
+  });
+});
+
+describe("deleting an appointment", () => {
+  async function askToDelete(fakes: Fakes) {
+    await show(fakes);
+    await click(/^Site visit/);
+    await click("Delete");
+  }
+
+  it("asks first, naming the appointment, and cancelling deletes nothing", async () => {
+    const fakes = fakeEndpoints();
+    await askToDelete(fakes);
+
+    const dialog = screen.getByRole("dialog", { hidden: true });
+    expect(dialog.querySelector("h2")?.textContent).toBe(
+      "Delete this appointment?",
+    );
+    expect(dialog.textContent).toContain("Site visit, ");
+    expect(dialog.textContent).toContain("deleted from Google Calendar too");
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Cancel", hidden: true })[1],
+      );
+    });
+
+    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+    expect(
+      screen.getByRole("group", { name: "Edit appointment" }),
+    ).toBeTruthy();
+    expect(fakes.changes()).toEqual([]);
+  });
+
+  it("deletes after confirming, then shows the list as Google now has it", async () => {
+    const fakes = fakeEndpoints();
+    await askToDelete(fakes);
+    fakes.endpoints.list = { status: "ok", appointments: [] };
+
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("dialog", { hidden: true })).getByRole(
+          "button",
+          { name: "Delete", hidden: true },
+        ),
+      );
+    });
+    await settle();
+
+    expect(fakes.changes()).toEqual([
+      expect.objectContaining({
+        method: "DELETE",
+        body: { projectId: "p-1", eventId: "e1" },
+      }),
+    ]);
+    expect(screen.getByText("No appointments yet.")).toBeTruthy();
+  });
+
+  it("keeps the appointment and says so when Google fails", async () => {
+    const fakes = fakeEndpoints();
+    fakes.endpoints.changeStatus = 503;
+    fakes.endpoints.changeBody = { error: "unavailable" };
+    await askToDelete(fakes);
+
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("dialog", { hidden: true })).getByRole(
+          "button",
+          { name: "Delete", hidden: true },
+        ),
+      );
+    });
+    await settle();
+
+    expect(
+      screen.getByText(
+        "The appointment could not be deleted. Please try again.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("group", { name: "Edit appointment" }),
+    ).toBeTruthy();
   });
 });

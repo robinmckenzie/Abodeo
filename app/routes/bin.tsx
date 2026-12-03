@@ -2,12 +2,25 @@
 // be restored until the dashboard next clears those past the cooling-off
 // period, or deleted for good at once. Loading this page never clears
 // anything, so a project past the period stays here, and can be restored,
-// until the dashboard does.
+// until the dashboard does. Deleting for good deletes the project's
+// appointments from Google Calendar too, so it may go through Google first
+// and come back here (AD #72 Edit And Delete Appointments).
 import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 
 import type { Route } from "./+types/bin";
+import { binReturnTarget } from "../calendar/binned-projects-api";
 import {
-  deleteAccountProjectPermanently,
+  deleteBinnedProject,
+  readBinnedAppointmentCount,
+  startBinGrant,
+} from "../calendar/binned-projects-client";
+import {
+  readCalendarResult,
+  removeCalendarResult,
+  type CalendarResult,
+} from "../calendar/calendar-api";
+import {
   loadAccountBin,
   restoreAccountProject,
   type AccountFailure,
@@ -44,7 +57,26 @@ type BinState =
 // How often the time left is worked out again while the page is open.
 const clockInterval = 60 * 1000;
 
-const failureMessage = "Not deleted: Abodeo could not delete this project.";
+const failureMessage =
+  "Not deleted: Abodeo could not delete this project and its appointments, so it stays in the Bin.";
+const tokenEndedMessage =
+  "Not deleted: your Google connection has ended. Cancel and try again.";
+const countFailureMessage =
+  "Google Calendar cannot be reached, so this project cannot be deleted permanently right now. Please try again.";
+
+// What to say when Google returned the browser here without a connection.
+function describeReturnResult(result: CalendarResult | undefined) {
+  switch (result) {
+    case "denied":
+      return "Calendar access was not given, so the project's appointments cannot be deleted. It stays in the Bin.";
+    case "wrong-account":
+      return "Choose the Google account you signed in with to delete the project's appointments.";
+    case "failed":
+      return "Google Calendar could not be connected. Please try again.";
+    default:
+      return null;
+  }
+}
 
 export default function Bin() {
   // Nothing on this screen is left unsaved, so it registers nothing to do
@@ -64,10 +96,32 @@ export default function Bin() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<{
     project: BinnedProject;
+    appointmentCount: number;
     isBusy: boolean;
     message: string | null;
   } | null>(null);
   const { boxes: messageBoxes, showMessage } = useFloatingMessages();
+
+  // Back from Google: says why it did not connect, if it did not, and takes
+  // the result from the address. The person then clicks again.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [returnResult] = useState(() => readCalendarResult(location.search));
+  // Once, though development runs the effect twice.
+  const isReturnNotedRef = useRef(false);
+  useEffect(() => {
+    if (returnResult === undefined || isReturnNotedRef.current) return;
+    isReturnNotedRef.current = true;
+    const note = describeReturnResult(returnResult);
+    if (note) showMessage(note, true);
+    navigate(
+      {
+        pathname: location.pathname,
+        search: removeCalendarResult(location.search),
+      },
+      { replace: true, state: location.state },
+    );
+  }, [returnResult]); // eslint-disable-line react-hooks/exhaustive-deps
   const recheckRef = useRef(account.recheck);
   useEffect(() => {
     recheckRef.current = account.recheck;
@@ -131,15 +185,59 @@ export default function Bin() {
     reload();
   };
 
+  // Asks how many appointments the project has before confirming, and goes
+  // through Google first if its token is missing or about to end.
+  const startDeletePermanently = async (binned: BinnedProject) => {
+    if (!accountId || busyId) return;
+    setBusyId(binned.project.id);
+    const counted = await readBinnedAppointmentCount(
+      accountId,
+      binned.project.id,
+    );
+    if (counted.ok) {
+      setBusyId(null);
+      setDeleting({
+        project: binned,
+        appointmentCount: counted.count,
+        isBusy: false,
+        message: null,
+      });
+      return;
+    }
+    if (counted.reason === "needs-grant") {
+      const grant = await startBinGrant(accountId, binReturnTarget);
+      if (grant.ok) {
+        // Stays busy until the browser has left.
+        window.location.assign(grant.url);
+        return;
+      }
+      noteFailure(grant.reason, account.recheck);
+    } else {
+      noteFailure(counted.reason, account.recheck);
+    }
+    setBusyId(null);
+    showMessage(
+      counted.reason === "not-found"
+        ? `“${binned.project.title}” is no longer in the Bin.`
+        : countFailureMessage,
+      true,
+    );
+    if (counted.reason === "not-found") reload();
+  };
+
   const confirmDeletePermanently = async () => {
     if (!accountId || !deleting || deleting.isBusy) return;
     const { project } = deleting.project;
     setDeleting({ ...deleting, isBusy: true, message: null });
-    const result = await deleteAccountProjectPermanently(accountId, project.id);
+    const result = await deleteBinnedProject(accountId, project.id);
     if (!result.ok) {
-      noteFailure(result.reason, account.recheck);
+      if (result.reason !== "token-expired") {
+        noteFailure(result.reason, account.recheck);
+      }
+      const message =
+        result.reason === "token-expired" ? tokenEndedMessage : failureMessage;
       setDeleting((current) =>
-        current ? { ...current, isBusy: false, message: failureMessage } : null,
+        current ? { ...current, isBusy: false, message } : null,
       );
       return;
     }
@@ -218,13 +316,7 @@ export default function Bin() {
                         type="button"
                         className="button-delete bin-delete"
                         disabled={busyId !== null}
-                        onClick={() =>
-                          setDeleting({
-                            project: binned,
-                            isBusy: false,
-                            message: null,
-                          })
-                        }
+                        onClick={() => void startDeletePermanently(binned)}
                       >
                         <BinIcon />
                         Delete permanently
@@ -241,7 +333,7 @@ export default function Bin() {
         <DeleteProjectDialog
           project={deleting.project.project}
           imageCount={state.imageCounts[deleting.project.project.id] ?? 0}
-          appointmentCount={null}
+          appointmentCount={deleting.appointmentCount}
           mode="permanent"
           isBusy={deleting.isBusy}
           message={deleting.message}
