@@ -396,12 +396,17 @@ describe("adding an appointment", () => {
     expect(end.value).toBeTruthy();
     expect(end.value).not.toBe(start.value);
 
-    // The end follows the start until it is chosen.
+    // The end follows the start, keeping the length, also once chosen.
     fireEvent.change(start, { target: { value: "2026-11-02T15:30" } });
     expect(end.value).toBe("2026-11-02T16:30");
     fireEvent.change(end, { target: { value: "2026-11-02T18:00" } });
     fireEvent.change(start, { target: { value: "2026-11-03T09:00" } });
-    expect(end.value).toBe("2026-11-02T18:00");
+    expect(end.value).toBe("2026-11-03T11:30");
+    // A half-typed start leaves the end, and the next full one keeps the length.
+    fireEvent.change(start, { target: { value: "" } });
+    expect(end.value).toBe("2026-11-03T11:30");
+    fireEvent.change(start, { target: { value: "2026-11-04T10:00" } });
+    expect(end.value).toBe("2026-11-04T12:30");
   });
 
   it("saves a timed appointment, then shows the list as Google now has it", async () => {
@@ -600,9 +605,9 @@ describe("editing an appointment", () => {
     const end = screen.getByLabelText("Ends") as HTMLInputElement;
     expect(start.value).toBe("2026-11-02T10:00");
     expect(end.value).toBe("2026-11-02T12:00");
-    // The end stays where it was when the start moves.
-    fireEvent.change(start, { target: { value: "2026-11-02T09:00" } });
-    expect(end.value).toBe("2026-11-02T12:00");
+    // The end moves with the start, keeping the two hours.
+    fireEvent.change(start, { target: { value: "2026-11-03T09:00" } });
+    expect(end.value).toBe("2026-11-03T11:00");
     expect(
       screen.queryByRole("button", { name: "Add appointment" }),
     ).toBeNull();
