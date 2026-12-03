@@ -2414,7 +2414,7 @@ describe("the tour's appointment (AD #161 Tour Appointment)", () => {
     );
   const saveButton = () =>
     document.querySelector<HTMLButtonElement>(
-      ".appointment-form-buttons button:first-child",
+      ".appointment-save",
     )!;
   const entries = () =>
     [...document.querySelectorAll(".project-window .appointment-title")].map(

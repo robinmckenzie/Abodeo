@@ -3141,7 +3141,10 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   cursor: default;
 }
 
-.appointment-delete {
+/* Cancel and Save, with Reconnect when shown, on the right. */
+.appointment-form-actions {
+  display: flex;
+  gap: 0.5rem;
   margin-left: auto;
 }
 

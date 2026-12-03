@@ -455,35 +455,12 @@ function AppointmentForm({
           {error}
         </p>
       )}
+      {/* Delete on the left; Cancel then Save on the right. */}
       <div className="appointment-form-buttons">
-        <button
-          type="button"
-          className="button-secondary button-small"
-          disabled={isSaving}
-          onClick={() => void save()}
-        >
-          Save
-        </button>
-        {isTokenEnded && (
-          <button
-            type="button"
-            className="button-secondary button-small"
-            onClick={onReconnect}
-          >
-            Reconnect
-          </button>
-        )}
-        <button
-          type="button"
-          className="button-secondary button-small"
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
         {appointment && onDelete && (
           <button
             type="button"
-            className="button-delete button-small appointment-delete"
+            className="button-delete button-small"
             disabled={isSaving}
             onClick={() => setIsConfirmingDelete(true)}
           >
@@ -491,6 +468,32 @@ function AppointmentForm({
             Delete
           </button>
         )}
+        <div className="appointment-form-actions">
+          {isTokenEnded && (
+            <button
+              type="button"
+              className="button-secondary button-small"
+              onClick={onReconnect}
+            >
+              Reconnect
+            </button>
+          )}
+          <button
+            type="button"
+            className="button-secondary button-small appointment-cancel"
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="button-secondary button-small appointment-save"
+            disabled={isSaving}
+            onClick={() => void save()}
+          >
+            Save
+          </button>
+        </div>
       </div>
       {appointment &&
         isConfirmingDelete &&
