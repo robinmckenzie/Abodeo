@@ -8,6 +8,7 @@ import {
   isWallTime,
   maxNotesLength,
   maxTitleLength,
+  readAppointmentFields,
   validateAppointmentFields,
   type AppointmentFields,
 } from "./appointments-api";
@@ -114,5 +115,45 @@ describe("buildProjectReturnSearch", () => {
         openForm: false,
       }).toString(),
     ).toBe("project=a-b");
+  });
+});
+
+describe("readAppointmentFields", () => {
+  it("gives a timed appointment's start and end as wall times in the browser's time zone", () => {
+    const fields = readAppointmentFields({
+      id: "e1",
+      title: "Site visit",
+      notes: "Bring keys",
+      allDay: false,
+      start: new Date(2026, 10, 2, 10, 0).toISOString(),
+      end: new Date(2026, 10, 2, 11, 30).toISOString(),
+    });
+
+    expect(fields).toEqual({
+      title: "Site visit",
+      notes: "Bring keys",
+      allDay: false,
+      start: "2026-11-02T10:00",
+      end: "2026-11-02T11:30",
+    });
+  });
+
+  it("gives an all-day appointment as its first day", () => {
+    expect(
+      readAppointmentFields({
+        id: "e2",
+        title: "Delivery",
+        notes: "",
+        allDay: true,
+        start: "2026-12-31",
+        end: "2027-01-01",
+      }),
+    ).toEqual({
+      title: "Delivery",
+      notes: "",
+      allDay: true,
+      start: "2026-12-31",
+      end: "",
+    });
   });
 });

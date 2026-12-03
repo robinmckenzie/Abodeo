@@ -69,8 +69,13 @@ export type CreateAppointmentRequest = AppointmentFields & {
   timeZone: string | null;
 };
 
-export type CreateAppointmentError =
-  "token_expired" | "invalid" | "unavailable";
+export type UpdateAppointmentRequest = CreateAppointmentRequest & {
+  eventId: string;
+};
+
+export type DeleteAppointmentRequest = { projectId: string; eventId: string };
+
+export type AppointmentWriteError = "token_expired" | "invalid" | "unavailable";
 
 export type AppointmentProblem =
   | "title-missing"
@@ -131,6 +136,31 @@ export function addOneHour(wallTime: string) {
 
 function countCharacters(text: string) {
   return Array.from(text).length;
+}
+
+// An instant as a wall time in the browser's own time zone,
+// "YYYY-MM-DDTHH:mm", or "" if it cannot be read.
+function formatLocalWallTime(instant: string) {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+// The form's fields for an appointment being edited. A timed appointment's
+// start and end become wall times in the browser's time zone. An all-day
+// appointment is edited as its first day.
+export function readAppointmentFields(
+  appointment: Appointment,
+): AppointmentFields {
+  const { title, notes, allDay, start, end } = appointment;
+  if (allDay) return { title, notes, allDay, start, end: "" };
+  return {
+    title,
+    notes,
+    allDay,
+    start: formatLocalWallTime(start),
+    end: formatLocalWallTime(end),
+  };
 }
 
 // The fields cleaned for Google, or the first problem. An all-day

@@ -1,9 +1,13 @@
 // An opened project's appointments (AD #70 Add Appointments To Projects):
 // events in the Abodeo calendar in Google Calendar, shown earliest first
 // below the images. Signed out, a project has none, and this says so.
+// Clicking an appointment opens its form in its place, to change it or
+// delete it (AD #72 Edit And Delete Appointments).
 import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
 
-import { PlusIcon } from "../ui/icons";
+import { ConfirmDialog } from "../ui/confirm-dialog";
+import { BinIcon, PlusIcon } from "../ui/icons";
 import { DueDateIcon } from "./due-date-icon";
 
 import {
@@ -11,6 +15,7 @@ import {
   describeAppointmentProblem,
   maxNotesLength,
   maxTitleLength,
+  readAppointmentFields,
   validateAppointmentFields,
   type Appointment,
   type AppointmentFields,
@@ -18,9 +23,9 @@ import {
 import type { CalendarResult } from "../calendar/calendar-api";
 import {
   useProjectAppointments,
-  type AddResult,
   type ProjectAppointmentsOptions,
   type StayReason,
+  type WriteResult,
 } from "../calendar/use-project-appointments";
 
 export const signInToAddAppointmentsMessage = "Sign in to add appointments.";
@@ -151,7 +156,7 @@ function SignedInAppointments({
   onCountChange?: (count: number | null) => void;
 }) {
   const appointments = useProjectAppointments(options);
-  const { state } = appointments;
+  const { state, form } = appointments;
   const count = state.status === "ready" ? state.appointments.length : null;
   useEffect(() => {
     onCountChange?.(count);
@@ -161,7 +166,7 @@ function SignedInAppointments({
     <section className="project-appointments" aria-label="Appointments">
       <div className="project-appointments-header">
         <h3 className="task-heading">Appointments</h3>
-        {state.status === "ready" && !appointments.isFormOpen && (
+        {state.status === "ready" && form === null && (
           <button
             type="button"
             className="icon-button project-appointments-add"
@@ -209,9 +214,9 @@ function SignedInAppointments({
           </button>
         </>
       )}
-      {appointments.isFormOpen && state.status === "ready" && (
+      {form === "new" && state.status === "ready" && (
         <AppointmentForm
-          onAdd={appointments.add}
+          onSave={appointments.add}
           onCancel={appointments.closeForm}
           onReconnect={() => void appointments.reconnect(true)}
         />
@@ -221,50 +226,98 @@ function SignedInAppointments({
           <p className="project-appointments-note">No appointments yet.</p>
         ) : (
           <ul className="appointment-list">
-            {state.appointments.map((appointment) => (
-              <li key={appointment.id} className="appointment-entry">
-                {findAppointmentDate(appointment) && (
-                  <DueDateIcon dueDate={findAppointmentDate(appointment)} />
-                )}
-                <div className="appointment-text">
-                  <span className="appointment-title">{appointment.title}</span>
-                  <span className="appointment-time">
-                    {describeAppointmentTime(appointment)}
-                  </span>
-                  {appointment.notes && (
-                    <span className="appointment-notes">
-                      {appointment.notes}
+            {state.appointments.map((appointment) =>
+              form !== null && form !== "new" && form.id === appointment.id ? (
+                <li key={appointment.id} className="appointment-entry">
+                  <AppointmentForm
+                    appointment={appointment}
+                    onSave={(fields) =>
+                      appointments.edit(appointment.id, fields)
+                    }
+                    onDelete={() => appointments.remove(appointment.id)}
+                    onCancel={appointments.closeForm}
+                    onReconnect={() => void appointments.reconnect(false)}
+                  />
+                </li>
+              ) : (
+                <li key={appointment.id} className="appointment-entry">
+                  <button
+                    type="button"
+                    className="appointment-open"
+                    title="Edit appointment"
+                    // One form at a time: what is typed in another is kept.
+                    disabled={form !== null}
+                    onClick={() => void appointments.openForm(appointment)}
+                  >
+                    {findAppointmentDate(appointment) && (
+                      <DueDateIcon dueDate={findAppointmentDate(appointment)} />
+                    )}
+                    <span className="appointment-text">
+                      <span className="appointment-title">
+                        {appointment.title}
+                      </span>
+                      <span className="appointment-time">
+                        {describeAppointmentTime(appointment)}
+                      </span>
+                      {appointment.notes && (
+                        <span className="appointment-notes">
+                          {appointment.notes}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </div>
-              </li>
-            ))}
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
         ))}
     </section>
   );
 }
 
+// The appointment's name in the delete confirmation.
+export function describeAppointmentToDelete(appointment: Appointment) {
+  const time = describeAppointmentTime(appointment);
+  return time ? `${appointment.title}, ${time}.` : `${appointment.title}.`;
+}
+
+// A new appointment's form, or, given one, the form to change or delete it.
 function AppointmentForm({
-  onAdd,
+  appointment,
+  onSave,
+  onDelete,
   onCancel,
   onReconnect,
 }: {
-  onAdd: (fields: AppointmentFields) => Promise<AddResult>;
+  appointment?: Appointment;
+  onSave: (fields: AppointmentFields) => Promise<WriteResult>;
+  onDelete?: () => Promise<WriteResult>;
   onCancel: () => void;
   onReconnect: () => void;
 }) {
   const id = useId();
-  const [initialStart] = useState(() => findNextLocalHour(new Date()));
-  const [fields, setFields] = useState<AppointmentFields>({
-    title: "",
-    notes: "",
-    allDay: false,
-    start: initialStart,
-    end: addOneHour(initialStart),
+  const [initialFields] = useState<AppointmentFields>(() => {
+    if (appointment) return readAppointmentFields(appointment);
+    const start = findNextLocalHour(new Date());
+    return {
+      title: "",
+      notes: "",
+      allDay: false,
+      start,
+      end: addOneHour(start),
+    };
   });
-  // Until the end is chosen, it follows the start by an hour.
-  const [isEndChosen, setIsEndChosen] = useState(false);
+  // The time a timed appointment starts at when All day is turned off.
+  const [initialStart] = useState(() =>
+    initialFields.allDay ? findNextLocalHour(new Date()) : initialFields.start,
+  );
+  const [fields, setFields] = useState<AppointmentFields>(initialFields);
+  // Until the end is chosen, it follows the start by an hour. An existing
+  // appointment's end is already chosen.
+  const [isEndChosen, setIsEndChosen] = useState(
+    appointment !== undefined && !appointment.allDay,
+  );
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isTokenEnded, setIsTokenEnded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -297,16 +350,29 @@ function AppointmentForm({
     setError(null);
     setIsTokenEnded(false);
     setIsSaving(true);
-    const result = await onAdd(fields);
+    showFailure(await onSave(fields), "saved");
+  };
+
+  const remove = async () => {
+    setIsConfirmingDelete(false);
+    if (isSaving || !onDelete) return;
+    setError(null);
+    setIsTokenEnded(false);
+    setIsSaving(true);
+    showFailure(await onDelete(), "deleted");
+  };
+
+  // Says why a save or delete failed. On success the form has closed.
+  const showFailure = (result: WriteResult, done: "saved" | "deleted") => {
     setIsSaving(false);
     if (result.ok) return;
     if (result.reason === "token_expired") {
       setIsTokenEnded(true);
       setError(tokenEndedMessage);
     } else if (result.reason === "invalid") {
-      setError("The appointment could not be saved. Check it and try again.");
+      setError(`The appointment could not be ${done}. Check it and try again.`);
     } else {
-      setError("The appointment could not be saved. Please try again.");
+      setError(`The appointment could not be ${done}. Please try again.`);
     }
   };
 
@@ -315,9 +381,9 @@ function AppointmentForm({
     <div
       className="appointment-form"
       role="group"
-      aria-label="New appointment"
+      aria-label={appointment ? "Edit appointment" : "New appointment"}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && !isConfirmingDelete) {
           // Cancels the appointment, rather than closing the project.
           event.preventDefault();
           onCancel();
@@ -411,7 +477,30 @@ function AppointmentForm({
         >
           Cancel
         </button>
+        {appointment && onDelete && (
+          <button
+            type="button"
+            className="button-delete button-small appointment-delete"
+            disabled={isSaving}
+            onClick={() => setIsConfirmingDelete(true)}
+          >
+            <BinIcon />
+            Delete
+          </button>
+        )}
       </div>
+      {appointment &&
+        isConfirmingDelete &&
+        createPortal(
+          <ConfirmDialog
+            question="Delete this appointment?"
+            detail={`${describeAppointmentToDelete(appointment)} It is deleted from Google Calendar too.`}
+            confirmLabel="Delete"
+            onConfirm={() => void remove()}
+            onCancel={() => setIsConfirmingDelete(false)}
+          />,
+          document.body,
+        )}
     </div>
   );
 }

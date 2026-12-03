@@ -13,8 +13,11 @@ import {
   type Appointment,
   type AppointmentFields,
   type AppointmentsResponse,
+  type AppointmentWriteError,
   type ConnectionResponse,
-  type CreateAppointmentError,
+  type CreateAppointmentRequest,
+  type DeleteAppointmentRequest,
+  type UpdateAppointmentRequest,
 } from "./appointments-api";
 import {
   calendarTestAppointmentPath,
@@ -53,12 +56,15 @@ export type AppointmentsState =
 // Google's address could not be got.
 export type StayReason = "stayed" | "failed";
 
-export type AddResult =
+export type WriteResult =
   | { ok: true }
   | {
       ok: false;
-      reason: CreateAppointmentError | "signed-out" | "unreachable";
+      reason: AppointmentWriteError | "signed-out" | "unreachable";
     };
+
+// Which appointment form is open: none, the new one, or one appointment's.
+export type AppointmentForm = null | "new" | Appointment;
 
 export type ProjectAppointmentsOptions = {
   accountId: string;
@@ -91,7 +97,9 @@ async function readJson(response: Response) {
   return (await response.json().catch(() => undefined)) as unknown;
 }
 
-const addAppointmentTimeout = 45_000;
+// Longer than a read: the server may make several Google calls, and giving
+// up first would invite a second, duplicate, appointment.
+const writeAppointmentTimeout = 45_000;
 
 export function useProjectAppointments({
   accountId,
@@ -104,8 +112,8 @@ export function useProjectAppointments({
   navigate = (address) => window.location.assign(address),
 }: ProjectAppointmentsOptions) {
   const [state, setState] = useState<AppointmentsState>({ status: "loading" });
-  const [isFormOpen, setIsFormOpen] = useState(
-    () => shouldOpenForm?.() ?? false,
+  const [form, setForm] = useState<AppointmentForm>(() =>
+    shouldOpenForm?.() ? "new" : null,
   );
   const [message, setMessage] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
@@ -232,9 +240,11 @@ export function useProjectAppointments({
     };
   }, [projectId, reloads, send, connect, noteSignInChange]);
 
-  // Opens the form if Google's token is good enough to fill it in, and goes
-  // through Google first if not, so nothing unsaved is lost at the redirect.
-  const openForm = async () => {
+  // Opens the form, new or for the appointment, if Google's token is good
+  // enough to fill it in, and goes through Google first if not, so nothing
+  // unsaved is lost at the redirect. Back from Google, the new form opens by
+  // itself; to edit, the person clicks the appointment again.
+  const openForm = async (appointment?: Appointment) => {
     setMessage(null);
     try {
       const response = await send(calendarConnectionPath);
@@ -244,7 +254,7 @@ export function useProjectAppointments({
       if (!isCurrentRef.current) return;
       noteSignInChange(response.status);
       if (body?.ready === true) {
-        setIsFormOpen(true);
+        setForm(appointment ?? "new");
         return;
       }
       if (body === undefined) throw new Error("no answer");
@@ -258,34 +268,36 @@ export function useProjectAppointments({
     }
     const before = state;
     setState({ status: "connecting" });
-    if ((await connect(true)) !== "left" && isCurrentRef.current) {
+    if (
+      (await connect(appointment === undefined)) !== "left" &&
+      isCurrentRef.current
+    ) {
       setState(before);
     }
   };
 
-  const closeForm = () => setIsFormOpen(false);
+  const closeForm = () => setForm(null);
 
-  // Adds the appointment, then shows the list as Google now has it.
-  const add = async (fields: AppointmentFields): Promise<AddResult> => {
+  // Sends a change to Google through Abodeo, then closes the form and shows
+  // the list as Google now has it. Nothing changes on the page until Google
+  // has confirmed.
+  const write = async (
+    method: "POST" | "PUT" | "DELETE",
+    body: object,
+  ): Promise<WriteResult> => {
     try {
-      // Longer than a read: the server may make several Google calls, and
-      // giving up first would invite a second, duplicate, appointment.
       const response = await send(
         calendarAppointmentsPath,
         {
-          method: "POST",
+          method,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...fields,
-            projectId,
-            timeZone: readBrowserTimeZone() ?? null,
-          }),
+          body: JSON.stringify(body),
         },
-        addAppointmentTimeout,
+        writeAppointmentTimeout,
       );
       if (!isCurrentRef.current) return { ok: false, reason: "unreachable" };
       if (response.ok) {
-        setIsFormOpen(false);
+        setForm(null);
         setReloads((count) => count + 1);
         return { ok: true };
       }
@@ -307,6 +319,24 @@ export function useProjectAppointments({
     }
   };
 
+  const withTimeZone = (fields: AppointmentFields) => ({
+    ...fields,
+    projectId,
+    timeZone: readBrowserTimeZone() ?? null,
+  });
+
+  const add = (fields: AppointmentFields) =>
+    write("POST", withTimeZone(fields) satisfies CreateAppointmentRequest);
+
+  const edit = (eventId: string, fields: AppointmentFields) =>
+    write("PUT", {
+      ...withTimeZone(fields),
+      eventId,
+    } satisfies UpdateAppointmentRequest);
+
+  const remove = (eventId: string) =>
+    write("DELETE", { projectId, eventId } satisfies DeleteAppointmentRequest);
+
   // The Connect button (without the form), and Reconnect after the token
   // ended with the form open (with it, empty: what was typed is not kept).
   const reconnect = async (withForm: boolean) => {
@@ -318,5 +348,15 @@ export function useProjectAppointments({
     }
   };
 
-  return { state, isFormOpen, message, openForm, closeForm, add, reconnect };
+  return {
+    state,
+    form,
+    message,
+    openForm,
+    closeForm,
+    add,
+    edit,
+    remove,
+    reconnect,
+  };
 }
