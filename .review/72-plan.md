@@ -26,8 +26,8 @@ From Robin on 2026-11-09 (old plan) and the ticket comments: clearing runs on a 
 - `test-calendar.server.ts`: the memory calendar gains `updateEvent`. Tests in `appointment-handler.server.test.ts` and `google-calendar.server.test.ts`.
 
 **2. Edit and Delete on each appointment.**
-- `project-appointments.tsx`: each row gets an Edit and a Delete icon button at its right (decision 5). Edit opens the existing `AppointmentForm` filled in from the appointment (a timed start and end as local wall times; all-day as its date); Save calls `edit`, and the list shows the change only after Google confirms. Delete opens the existing `ConfirmDialog` (`app/ui/confirm-dialog.tsx`), Cancel focused, naming the appointment; confirming removes the row only after Google confirms.
-- Before either, the page asks `GET /api/calendar/connection`, as Add does. If not ready, it goes through Google (`connect(false)`) and comes back to the project; the person clicks again. Save with an ended token shows the existing "connection ended" message and changes nothing.
+- `project-appointments.tsx`: clicking a row opens the existing `AppointmentForm` filled in from the appointment (a timed start and end as local wall times; all-day as its date), with a Delete button in the form (decision 5). Save calls `edit`, and the list shows the change only after Google confirms. Delete opens the existing `ConfirmDialog` (`app/ui/confirm-dialog.tsx`), Cancel focused, naming the appointment; confirming removes the row only after Google confirms.
+- Before opening the form, the page asks `GET /api/calendar/connection`, as Add does. If not ready, it goes through Google (`connect(false)`) and comes back to the project; the person clicks again. Save with an ended token shows the existing "connection ended" message and changes nothing.
 - `use-project-appointments.ts`: `edit(eventId, fields)` and `remove(eventId)`, sharing `add`'s error handling.
 - `appointments-api.ts`: a helper that turns an `Appointment` into form fields, with its test.
 
@@ -61,4 +61,4 @@ Noted in the PR, not built: a multi-day all-day event made in Google (the form e
 Numbered on from the 2026-11-09 decisions (1 to 3), which still hold.
 
 4. A: in Bin mode the delete dialog says "Its 3 tasks, 2 images and 1 appointment are kept. You can restore it with them from the Bin for 2 days; after that they are deleted for good, including the appointments in Google Calendar." Nothing about data if it has none.
-5. A: Edit and Delete are two small icon buttons (pencil and bin) at the right of each appointment row.
+5. B: clicking an appointment row opens its edit form, and Delete is a button inside that form.
