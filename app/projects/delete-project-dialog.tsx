@@ -1,14 +1,11 @@
 // The "Are you sure?" window for deleting a project (AD #62 Delete Projects),
-// over the dashboard or the Bin page. It names the project and lists what
-// it has that will be lost, and Cancel has the focus, so that a stray Enter does not
-// delete anything.
+// over the dashboard or the Bin page. It names the project and says what
+// happens to what it has: kept with it in the Bin, or lost when it is removed
+// for good. Cancel has the focus, so that a stray Enter does not delete
+// anything.
 import { useId, useLayoutEffect, useRef } from "react";
 
-import {
-  describeAppointmentsKept,
-  describeBinPeriod,
-  listLosses,
-} from "./delete-project";
+import { describeKeptInBin, listLosses } from "./delete-project";
 import { raiseFloatingMessages } from "../ui/floating-messages";
 import { BinIcon } from "../ui/icons";
 import type { Project } from "./projects";
@@ -43,9 +40,11 @@ export function DeleteProjectDialog({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const headingId = useId();
   const isPermanent = mode === "permanent";
-  const losses = listLosses(project, imageCount);
-  const appointmentsNote =
-    mode === "browser" ? null : describeAppointmentsKept(appointmentCount);
+  // Signed out, a project has no appointments.
+  const losses =
+    mode === "bin"
+      ? []
+      : listLosses(project, imageCount, isPermanent ? appointmentCount : 0);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -85,12 +84,8 @@ export function DeleteProjectDialog({
           </ul>
         </>
       )}
-      {appointmentsNote && <p>{appointmentsNote}</p>}
       {mode === "bin" && (
-        <p>
-          You can restore it from the Bin for {describeBinPeriod()}. After that
-          it may be removed for good.
-        </p>
+        <p>{describeKeptInBin(project, imageCount, appointmentCount)}</p>
       )}
       {mode === "browser" && (
         <p>

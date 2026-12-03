@@ -17,31 +17,71 @@ export function describeBinPeriod() {
     : count(Math.round(binPeriodMs / hourMs), "hour");
 }
 
-// What will be lost with the project, as a list: its tasks and images, where
-// it has any. Empty if it has neither.
+// The project's tasks, images and appointments as counts, such as
+// "3 tasks", leaving out what it has none of. An appointment count of null
+// (not known) is left out too.
+function countProjectData(
+  project: Pick<Project, "tasks">,
+  imageCount: number,
+  appointmentCount: number | null,
+) {
+  const taskCount = project.tasks.length;
+  const counts: string[] = [];
+  if (taskCount > 0) counts.push(count(taskCount, "task"));
+  if (imageCount > 0) counts.push(count(imageCount, "image"));
+  if (appointmentCount) counts.push(count(appointmentCount, "appointment"));
+  return counts;
+}
+
+// "a", "a and b", or "a, b and c".
+function joinWithAnd(items: string[]) {
+  return items.length < 2
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+// What will be lost when the project is removed for good, as a list: its
+// tasks, images and appointments, where it has any. Empty if it has none.
 export function listLosses(
   project: Pick<Project, "tasks">,
   imageCount: number,
+  appointmentCount: number | null,
 ) {
-  const taskCount = project.tasks.length;
-  const losses: string[] = [];
-  if (taskCount > 0) losses.push(count(taskCount, "task"));
-  if (imageCount > 0) losses.push(count(imageCount, "image"));
+  const losses = countProjectData(project, imageCount, null);
+  if (appointmentCount) {
+    losses.push(
+      `${count(appointmentCount, "appointment")}, deleted from Google Calendar`,
+    );
+  }
   return losses;
 }
 
-// What happens to the project's appointments, which stay in Google Calendar.
-// Null when their number is not known, as on the Bin page, and then nothing
-// is said of how many. Nothing is said if there are none.
-export function describeAppointmentsKept(count: number | null) {
-  if (count === 0) return null;
-  const subject =
-    count === null
-      ? "Any appointments stay"
-      : count === 1
-        ? "Its appointment stays"
-        : "Its appointments stay";
-  return `${subject} in Google Calendar and ${count === 1 ? "is" : "are"} no longer shown in Abodeo.`;
+// What moving the project to the Bin keeps, and for how long (AD #72 Edit And
+// Delete Appointments): its data stays with it until it is removed for good,
+// appointments included. With an appointment count of null (not known),
+// appointments are mentioned as "any".
+export function describeKeptInBin(
+  project: Pick<Project, "tasks">,
+  imageCount: number,
+  appointmentCount: number | null,
+) {
+  const period = describeBinPeriod();
+  const kept = countProjectData(project, imageCount, appointmentCount);
+  const calendarNote =
+    appointmentCount === null
+      ? "any appointments in Google Calendar"
+      : appointmentCount === 1
+        ? "the appointment in Google Calendar"
+        : "the appointments in Google Calendar";
+  const appointments =
+    appointmentCount === 0 ? "" : `, including ${calendarNote}`;
+  if (kept.length === 0) {
+    return `You can restore it from the Bin for ${period}. After that it is deleted for good${appointmentCount === null ? `, with ${calendarNote}` : ""}.`;
+  }
+  const isOne = kept.length === 1 && kept[0].startsWith("1 ");
+  return isOne
+    ? `Its ${kept[0]} is kept. You can restore the project with it from the Bin for ${period}; after that both are deleted for good${appointments}.`
+    : `Its ${joinWithAnd(kept)} are kept. You can restore it with them from the Bin for ${period}; after that they are deleted for good${appointments}.`;
 }
 
 export function isPastBinPeriod(deletedAt: string, nowMs: number) {

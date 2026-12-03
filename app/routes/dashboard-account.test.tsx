@@ -701,7 +701,9 @@ describe("leaving to sign in or out", () => {
     await renderDashboard();
     await addProject("Paint the fence");
     await click(screen.getByRole("button", { name: /Paint the fence/ }));
-    const box = screen.getByRole("textbox", { name: "Add tasks, one per line" });
+    const box = screen.getByRole("textbox", {
+      name: "Add tasks, one per line",
+    });
     fireEvent.change(box, { target: { value: "Buy paint" } });
     await act(async () => {
       fireEvent.keyDown(box, { key: "Enter" });
@@ -1230,20 +1232,21 @@ describe("a signed-in account's projects (AD #41)", () => {
       return screen.getByRole("dialog", { name: `Delete “${title}”?` });
     }
 
-    it("lists what is lost and the Bin's two days, and puts nothing in the Bin until confirmed", async () => {
+    it("says what the Bin keeps for two days, and puts nothing in the Bin until confirmed", async () => {
       const server = fakeServer({ session: ada });
       const dialog = await openDeleteWindow(server);
 
-      expect(within(dialog).getByText("2 tasks")).toBeTruthy();
       expect(
-        within(dialog).getByText(/restore it from the Bin for 2 days/),
+        within(dialog).getByText(
+          /^Its 2 tasks are kept\. You can restore it with them from the Bin for 2 days/,
+        ),
       ).toBeTruthy();
       await click(within(dialog).getByRole("button", { name: "Cancel" }));
       expect(binned(server)).toBeUndefined();
       expect(accountProject(server, "a1")).toBeTruthy();
     });
 
-    it("says its appointment stays for one, and nothing of appointments for none", async () => {
+    it("counts the open project's appointments as kept, and says nothing of Google for none", async () => {
       const server = fakeServer({ session: ada });
       server.appointmentsAnswer = {
         status: "ok",
@@ -1260,7 +1263,9 @@ describe("a signed-in account's projects (AD #41)", () => {
       };
       const dialog = await openDeleteWindow(server);
       expect(
-        within(dialog).getByText(/^Its appointment stays in Google Calendar/),
+        within(dialog).getByText(
+          /^Its 2 tasks and 1 appointment are kept\..*including the appointment in Google Calendar\.$/,
+        ),
       ).toBeTruthy();
       await click(within(dialog).getByRole("button", { name: "Cancel" }));
       cleanup();
@@ -1539,13 +1544,13 @@ describe("images on the dashboard (AD #48)", () => {
     await drop([png("a.png")]);
     await click(screen.getByRole("button", { name: "Delete project" }));
     const dialog = screen.getByRole("dialog", { name: "Delete “Shed”?" });
-    expect(within(dialog).getByText("1 image")).toBeTruthy();
+    expect(within(dialog).getByText(/^Its 1 image is kept/)).toBeTruthy();
     await click(within(dialog).getByRole("button", { name: "Cancel" }));
     await drop([png("b.png")]);
     await click(screen.getByRole("button", { name: "Delete project" }));
     expect(
       within(screen.getByRole("dialog", { name: "Delete “Shed”?" })).getByText(
-        "2 images",
+        /^Its 2 images are kept/,
       ),
     ).toBeTruthy();
   });
@@ -1733,15 +1738,17 @@ describe("task photos on the dashboard (AD #67)", () => {
     await dropOn(taskRow(), [png("a.png"), png("b.png")]);
 
     const dialog = screen.getByRole("dialog", { name: "Paint" });
-    expect(within(dialog).getAllByRole("button", { name: /View full size/ }))
-      .toHaveLength(2);
+    expect(
+      within(dialog).getAllByRole("button", { name: /View full size/ }),
+    ).toHaveLength(2);
     expect(photosOf(server).map(({ taskId }) => taskId)).toEqual(["t1", "t1"]);
     await click(within(dialog).getByRole("button", { name: "Close photos" }));
     await settle();
 
     expect(screen.queryByRole("dialog", { name: "Paint" })).toBeNull();
-    expect(document.querySelectorAll(".project-images .image-entry"))
-      .toHaveLength(0);
+    expect(
+      document.querySelectorAll(".project-images .image-entry"),
+    ).toHaveLength(0);
     expect(
       screen.getByRole("button", { name: "2 photos of Paint" }),
     ).toBeTruthy();
@@ -1751,8 +1758,9 @@ describe("task photos on the dashboard (AD #67)", () => {
     const server = await serverWithTask();
     await dropOn(document.body, [png()]);
     expect(screen.queryByRole("dialog", { name: "Paint" })).toBeNull();
-    expect(server.images.accounts.get("ada")?.map(({ taskId }) => taskId))
-      .toEqual([null]);
+    expect(
+      server.images.accounts.get("ada")?.map(({ taskId }) => taskId),
+    ).toEqual([null]);
   });
 
   it("counts task photos in the delete window", async () => {
@@ -1761,7 +1769,7 @@ describe("task photos on the dashboard (AD #67)", () => {
     await dropOn(document.body, [png()]);
     await click(screen.getByRole("button", { name: "Delete project" }));
     const dialog = screen.getByRole("dialog", { name: "Delete “Shed”?" });
-    expect(within(dialog).getByText("3 images")).toBeTruthy();
+    expect(within(dialog).getByText(/ 3 images are kept/)).toBeTruthy();
   });
 
   describe("the account's allowance, once task photos are removed", () => {
@@ -1855,8 +1863,9 @@ describe("task photos on the dashboard (AD #67)", () => {
     await settle();
     await click(screen.getByRole("button", { name: "Undo deleting Paint" }));
     await settle();
-    expect(screen.getByRole("button", { name: "1 photo of Paint" }))
-      .toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "1 photo of Paint" }),
+    ).toBeTruthy();
 
     await click(screen.getByRole("button", { name: "Delete Paint" }));
     await settle();
