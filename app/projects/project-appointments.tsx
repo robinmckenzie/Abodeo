@@ -460,7 +460,7 @@ function AppointmentForm({
         {appointment && onDelete && (
           <button
             type="button"
-            className="button-delete button-small"
+            className="button-delete button-small appointment-delete"
             disabled={isSaving}
             onClick={() => setIsConfirmingDelete(true)}
           >

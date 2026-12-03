@@ -3141,6 +3141,12 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   cursor: default;
 }
 
+/* Its bin sat a pixel high. */
+.appointment-delete svg {
+  position: relative;
+  top: 1px;
+}
+
 /* Cancel and Save, with Reconnect when shown, on the right. */
 .appointment-form-actions {
   display: flex;
