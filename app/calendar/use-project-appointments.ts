@@ -34,6 +34,15 @@ export function resetAutomaticReconnects() {
   automaticReconnects = 0;
 }
 
+// Takes the page load's one automatic trip through Google, for another part
+// of the page that needs a token, such as clearing the Bin (AD #72 Edit And
+// Delete Appointments). False if it has been taken.
+export function claimAutomaticReconnect() {
+  if (automaticReconnects > 0) return false;
+  automaticReconnects += 1;
+  return true;
+}
+
 // Results after which Abodeo does not go through Google by itself.
 export function isReconnectBlockedBy(result: CalendarResult | undefined) {
   return (

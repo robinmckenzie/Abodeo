@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import type { Route } from "./+types/bin";
+import { binReturnTarget } from "../calendar/binned-projects-api";
 import {
   deleteBinnedProject,
   readBinnedAppointmentCount,
@@ -204,7 +205,7 @@ export default function Bin() {
       return;
     }
     if (counted.reason === "needs-grant") {
-      const grant = await startBinGrant(accountId);
+      const grant = await startBinGrant(accountId, binReturnTarget);
       if (grant.ok) {
         // Stays busy until the browser has left.
         window.location.assign(grant.url);

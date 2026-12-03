@@ -95,6 +95,11 @@ export type ProjectStore = {
   restore(userId: string, id: string): Promise<RemoveOutcome>;
   // Whether the project is in the account's Bin.
   isBinned(userId: string, id: string): Promise<boolean>;
+  // The ids of the account's projects binned for longer than the
+  // cooling-off period. Only the Calendar's Bin endpoint clears them, with
+  // their appointments, when the dashboard loads (AD #72 Edit And Delete
+  // Appointments).
+  listExpiredBin(userId: string): Promise<string[]>;
   // Removes a binned project and its images at once. Only the Calendar's Bin
   // endpoint calls it, after deleting the project's appointments (AD #72 Edit
   // And Delete Appointments).
@@ -219,7 +224,6 @@ export function createProjectStore(
 
   return {
     async list(userId) {
-      await purgeExpired(userId);
       const { rows } = await database.query(
         "select id, data from project where user_id = $1 and deleted_at is null",
         [userId],
@@ -262,7 +266,6 @@ export function createProjectStore(
     read,
 
     async create(userId, id, fields) {
-      await purgeExpired(userId);
       const time = now();
       const project: Project = {
         ...fields,
@@ -288,7 +291,6 @@ export function createProjectStore(
     },
 
     async saveChanges(userId, id, base, changes) {
-      await purgeExpired(userId);
       const trySave = async (query: Queryable): Promise<SaveOutcome> => {
         for (let attempt = 0; attempt < saveAttempts; attempt++) {
           const { rows } = await query.query(
@@ -467,6 +469,16 @@ export function createProjectStore(
       return rows.length > 0;
     },
 
+    async listExpiredBin(userId) {
+      const cutoff = new Date(Date.parse(now()) - binPeriodMs).toISOString();
+      const { rows } = await database.query(
+        `select id from project
+         where user_id = $1 and deleted_at <= $2::timestamptz`,
+        [userId, cutoff],
+      );
+      return rows.map((row) => String(row.id));
+    },
+
     async deletePermanently(userId, id) {
       const { rows } = await database.query(
         `delete from project
@@ -477,18 +489,6 @@ export function createProjectStore(
       return { kind: rows.length > 0 ? "done" : "not-found" };
     },
   };
-
-  // Clears the projects binned for longer than the cooling-off period, and
-  // with them their images. Only the dashboard's load and saves do this
-  // (AD #62 Delete Projects).
-  async function purgeExpired(userId: string) {
-    const cutoff = new Date(Date.parse(now()) - binPeriodMs).toISOString();
-    await database.query(
-      `delete from project
-       where user_id = $1 and deleted_at <= $2::timestamptz`,
-      [userId, cutoff],
-    );
-  }
 
   // How many images each of the account's shown (or binned) projects has.
   // Without the image tables, there are none.

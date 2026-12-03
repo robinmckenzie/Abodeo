@@ -726,6 +726,23 @@ describe("a grant for a project's appointments", () => {
     ).toBe(true);
   });
 
+  it("returns to the dashboard to clear the expired Bin projects, creating nothing", async () => {
+    const test = setUp();
+    const { cookie, state } = await startForProject(test, {
+      returnTo: "expired-bin",
+    });
+
+    const response = await test.handle(
+      callback(`state=${state}&code=google-code`, cookie),
+    );
+
+    expect(readReturn(response)).toEqual({
+      bin: "expired",
+      calendar: "connected",
+    });
+    expect(test.calendar.calendars.size).toBe(0);
+  });
+
   it("returns to the Bin after a refusal, and needs the page's account to start", async () => {
     const test = setUp();
     const other = await test.handle(

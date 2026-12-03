@@ -103,18 +103,22 @@ export function createFakeDatabase() {
       }
       return { rows: [] };
     }
-    if (sql.includes("deleted_at <= $2")) {
+    if (sql.startsWith("select id from project") && sql.includes("<= $2")) {
       const cutoff = values[1] as string;
-      for (const row of [...projects]) {
-        if (
-          row.user_id === userId &&
-          row.deletedAt &&
-          row.deletedAt <= cutoff
-        ) {
-          projects.splice(projects.indexOf(row), 1);
-        }
-      }
-      return { rows: [] };
+      return {
+        rows: projects
+          .filter(
+            (row) =>
+              row.user_id === userId &&
+              row.deletedAt &&
+              row.deletedAt <= cutoff,
+          )
+          .map(({ id }) => ({ id })),
+      };
+    }
+    if (sql.startsWith("select 1 from project")) {
+      const row = findReached(userId, values[1] as string, sql);
+      return { rows: row ? [{ "?column?": 1 }] : [] };
     }
     if (sql.includes("deleted_at is not null returning id")) {
       const row = findReached(userId, values[1] as string, sql);

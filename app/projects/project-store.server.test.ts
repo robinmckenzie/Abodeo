@@ -68,7 +68,6 @@ describe("the project store", () => {
       ["p1", "Shed", "Paint"],
     ]);
     expect(fake.statements.slice(count).map(({ text }) => text)).toEqual([
-      "delete from project where user_id = $1 and deleted_at <= $2::timestamptz",
       "select id, data from project where user_id = $1 and deleted_at is null",
       "select distinct on (project_id) project_id, id from project_image where user_id = $1 and task_id is null and project_id in ( select id from project where user_id = $1 and deleted_at is null) order by project_id, created_at desc, id desc",
       "select i.project_id, count(*) as count from project_image i join project p on p.user_id = i.user_id and p.id = i.project_id where i.user_id = $1 and (p.deleted_at is not null) = $2 group by i.project_id",
@@ -710,47 +709,54 @@ describe("the project store", () => {
       });
     });
 
-    it("clears projects binned for the whole period when the list loads, but not when the bin does", async () => {
+    it("lists the projects binned for the whole period, for each account, without clearing them", async () => {
       const { fake, store } = setUp();
       await store.create("ada", "p1", project("p1", "Paint"));
+      await store.create("ada", "p2", project("p2", "Fence"));
       await store.create("bob", "p1", project("p1", "Bob"));
       await store.remove("ada", "p1");
       await store.remove("bob", "p1");
       clock += binPeriodMs;
+      await store.remove("ada", "p2");
 
-      expect((await store.listBin("ada")).projects).toHaveLength(1);
-      expect(fake.projects).toHaveLength(2);
-      expect(await store.restore("ada", "p1")).toEqual({ kind: "done" });
-      await store.remove("ada", "p1");
-      clock += binPeriodMs;
-
-      await store.list("ada");
-      expect(fake.projects.map((row) => row.user_id)).toEqual(["bob"]);
+      expect(await store.listExpiredBin("ada")).toEqual(["p1"]);
+      expect(await store.listExpiredBin("bob")).toEqual(["p1"]);
+      expect(fake.projects).toHaveLength(3);
     });
 
-    it("keeps a project binned for less than the period", async () => {
-      const { fake, store } = setUp();
+    it("lists nothing binned for less than the period", async () => {
+      const { store } = setUp();
       await store.create("ada", "p1", project("p1", "Paint"));
       await store.remove("ada", "p1");
       clock += binPeriodMs - 1;
-      await store.list("ada");
-      expect(fake.projects).toHaveLength(1);
+      expect(await store.listExpiredBin("ada")).toEqual([]);
     });
 
-    it("clears expired projects when a project is created or saved", async () => {
+    // Clearing deletes appointments in Google too, so only the Calendar's Bin
+    // endpoint does it (AD #72).
+    it("clears nothing when projects are listed, created or saved", async () => {
       const { fake, store } = setUp();
       await store.create("ada", "old", project("old", "Old"));
       await store.create("ada", "p2", project("p2", "Fence"));
       await store.remove("ada", "old");
       clock += binPeriodMs;
-      await store.saveChanges("ada", "p2", { title: "Fence" }, { title: "F" });
-      expect(fake.projects.map((row) => row.id)).toEqual(["p2"]);
 
+      await store.list("ada");
+      await store.saveChanges("ada", "p2", { title: "Fence" }, { title: "F" });
       await store.create("ada", "p3", project("p3", "Gate"));
-      await store.remove("ada", "p3");
-      clock += binPeriodMs;
-      await store.create("ada", "p4", project("p4", "Door"));
-      expect(fake.projects.map((row) => row.id)).toEqual(["p2", "p4"]);
+
+      expect(fake.projects.map((row) => row.id)).toEqual(["old", "p2", "p3"]);
+    });
+
+    it("says whether a project is in the Bin", async () => {
+      const { store } = setUp();
+      await store.create("ada", "p1", project("p1", "Paint"));
+      await store.create("ada", "p2", project("p2", "Fence"));
+      await store.remove("ada", "p1");
+
+      expect(await store.isBinned("ada", "p1")).toBe(true);
+      expect(await store.isBinned("ada", "p2")).toBe(false);
+      expect(await store.isBinned("bob", "p1")).toBe(false);
     });
 
     it("deletes a binned project at once, but not a shown one", async () => {

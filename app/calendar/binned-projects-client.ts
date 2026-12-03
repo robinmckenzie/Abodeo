@@ -9,8 +9,9 @@ import {
 } from "../projects/account-projects";
 import {
   binnedProjectsPath,
-  binReturnTarget,
   type BinnedAppointmentsResponse,
+  type BinReturnTarget,
+  type ClearExpiredBinResponse,
   type DeleteBinnedProjectRequest,
 } from "./binned-projects-api";
 import {
@@ -73,10 +74,34 @@ export async function deleteBinnedProject(
   return reason === "not-found" ? { ok: true } : { ok: false, reason };
 }
 
-// Google's address for a grant that returns the browser to the Bin, or the
-// reason there is none.
+// Clears the account's projects binned for longer than the cooling-off
+// period, with their appointments. "unreachable" when Abodeo could not be
+// asked.
+export async function clearExpiredBin(
+  accountId: string,
+  fetchFn: Fetch = fetch,
+): Promise<ClearExpiredBinResponse | { status: "unreachable" }> {
+  const answer = await send(fetchFn, accountId, binnedProjectsPath, {
+    method: "POST",
+    body: {},
+  });
+  const body =
+    answer !== "unreachable" && answer.status === 200
+      ? (answer.body as ClearExpiredBinResponse | null)
+      : null;
+  if (body?.status === "done" && typeof body.cleared === "number") return body;
+  if (body?.status === "needs-grant" || body?.status === "unavailable") {
+    return { status: body.status };
+  }
+  return { status: "unreachable" };
+}
+
+// Google's address for a grant that returns the browser to the Bin page, or
+// to the dashboard to clear the expired Bin projects, or the reason there is
+// none.
 export async function startBinGrant(
   accountId: string,
+  returnTo: BinReturnTarget,
   fetchFn: Fetch = fetch,
 ): Promise<{ ok: true; url: string } | { ok: false; reason: AccountFailure }> {
   let timeZone: string | undefined;
@@ -87,7 +112,7 @@ export async function startBinGrant(
   }
   const answer = await send(fetchFn, accountId, calendarTestAppointmentPath, {
     method: "POST",
-    body: { timeZone, returnTo: binReturnTarget },
+    body: { timeZone, returnTo },
   });
   const url =
     answer !== "unreachable" && answer.status === 200

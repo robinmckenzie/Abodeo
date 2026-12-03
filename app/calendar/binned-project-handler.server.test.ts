@@ -239,3 +239,97 @@ describe("deleting a binned project for good", () => {
     expect((await remove(test, "p-2")).status).toBe(503);
   });
 });
+
+describe("clearing the expired Bin projects", () => {
+  async function clear(test: TestSetUp, cookie?: string) {
+    const response = await handleBinnedProjectRequest(
+      new Request(`${origin}/api/calendar/binned-projects`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Abodeo-Account": "user-1",
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: "{}",
+      }),
+      test.dependencies,
+    );
+    return { status: response.status, body: await response.json() };
+  }
+
+  it("clears each expired project with its appointments, leaving the rest", async () => {
+    const test = setUp();
+    addCalendar(test);
+    test.expired.add("user-1/p-1");
+
+    expect((await clear(test, await tokenCookie())).body).toEqual({
+      status: "done",
+      cleared: 1,
+    });
+    expect(eventIds(test)).toEqual(["e2"]);
+    expect(test.binned.has("user-1/p-1")).toBe(false);
+    expect(test.binned.has("user-1/p-2")).toBe(true);
+  });
+
+  it("asks Google nothing when nothing has expired", async () => {
+    const test = setUp();
+    addCalendar(test);
+
+    expect((await clear(test)).body).toEqual({ status: "done", cleared: 0 });
+    expect(test.calendar.tokensUsed).toEqual([]);
+  });
+
+  it("clears without Google for an account with no Abodeo calendar", async () => {
+    const test = setUp();
+    test.expired.add("user-1/p-1");
+
+    expect((await clear(test)).body).toEqual({ status: "done", cleared: 1 });
+    expect(test.binned.has("user-1/p-1")).toBe(false);
+    expect(test.calendar.tokensUsed).toEqual([]);
+  });
+
+  it("asks for a grant, clearing nothing, when the token has ended or is refused", async () => {
+    const test = setUp();
+    addCalendar(test);
+    test.expired.add("user-1/p-1");
+
+    expect((await clear(test)).body).toEqual({ status: "needs-grant" });
+    test.calendar.failures.listEvents = "google_401";
+    expect((await clear(test, await tokenCookie())).body).toEqual({
+      status: "needs-grant",
+    });
+    expect(test.binned.has("user-1/p-1")).toBe(true);
+    expect(eventIds(test)).toEqual(["e1", "e2", "e3"]);
+  });
+
+  it("keeps a project in the Bin, and says so, when Google will not delete its appointments", async () => {
+    const test = setUp();
+    addCalendar(test);
+    test.expired.add("user-1/p-1");
+    test.calendar.failures.deleteEvent = "google_500";
+
+    expect((await clear(test, await tokenCookie())).body).toEqual({
+      status: "unavailable",
+    });
+    expect(test.binned.has("user-1/p-1")).toBe(true);
+    expect(test.failures).toContainEqual(["clear", "google_500"]);
+  });
+
+  it("clears with the demo account's stored access, never asking for a grant", async () => {
+    const test = setUp();
+    addCalendar(test);
+    test.expired.add("user-1/p-1");
+    await saveDemoCalendarAccess(
+      test.demoAccess.store,
+      testSecret,
+      "user-1",
+      testRefreshToken,
+    );
+    test.google.refresh.fail = true;
+
+    expect((await clear(test)).body).toEqual({ status: "unavailable" });
+    test.google.refresh.fail = false;
+    expect((await clear(test)).body).toEqual({ status: "done", cleared: 1 });
+    expect(eventIds(test)).toEqual(["e2"]);
+  });
+});

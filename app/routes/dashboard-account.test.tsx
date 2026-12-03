@@ -102,6 +102,9 @@ type Server = {
   addedAppointments: Record<string, unknown>[];
   // Whether a request for the list is left unanswered.
   holdAppointments: boolean;
+  // What clearing the expired Bin projects answers (AD #72). A project
+  // cleared is taken out of the Bin.
+  binClearAnswer: unknown;
   calls: string[];
   hang: boolean;
   // The account's projects, behind the real projects endpoints.
@@ -132,6 +135,7 @@ function fakeServer(overrides: Partial<Server> = {}) {
     addStatus: 200,
     addedAppointments: [],
     holdAppointments: false,
+    binClearAnswer: { status: "done", cleared: 0 },
     calls: [],
     hang: false,
     projects: createMemoryProjectStore(),
@@ -238,6 +242,12 @@ function fakeServer(overrides: Partial<Server> = {}) {
         case "/api/calendar/test-appointment":
           server.calendarBodies.push(JSON.parse(String(init.body)));
           return new Response("{}", { status: server.calendarStatus });
+        case "/api/calendar/binned-projects":
+          if (init.method !== "POST") break;
+          if ((server.binClearAnswer as { cleared?: number }).cleared) {
+            server.projects.bins.get("ada")?.clear();
+          }
+          return Response.json(server.binClearAnswer);
       }
       if (path.startsWith("/api/calendar/appointments")) {
         if (init.method === "POST") {
@@ -2240,6 +2250,92 @@ describe("returning from Google to a project (AD #70)", () => {
 
     expect(screen.queryByRole("group", { name: "New appointment" })).toBeNull();
     expect(screen.getByText("Shed")).toBeTruthy();
+  });
+});
+
+describe("clearing the expired Bin projects (AD #72)", () => {
+  const ada = { name: "Ada Lovelace", email: "ada@example.com" };
+
+  async function settle() {
+    for (let i = 0; i < 5; i++) await act(async () => {});
+  }
+
+  const clearCalls = (server: Server) =>
+    server.calls.filter(
+      (call) => call === "POST /api/calendar/binned-projects",
+    );
+
+  async function serverWithBinned(overrides: Partial<Server> = {}) {
+    const server = fakeServer({ session: ada, ...overrides });
+    await server.projects.store.create("ada", "old", {
+      title: "Old",
+      notes: "",
+      assignee: "unassigned",
+      dueDate: null,
+      tasks: [],
+    });
+    await server.projects.store.remove("ada", "old");
+    return server;
+  }
+
+  it("clears once when the projects load, and the Bin's count follows", async () => {
+    const server = await serverWithBinned({
+      binClearAnswer: { status: "done", cleared: 1 },
+    });
+    await renderDashboard();
+    await settle();
+
+    expect(clearCalls(server)).toHaveLength(1);
+    // The count read again after clearing: the Bin is empty.
+    expect(screen.getByRole("link", { name: "Bin" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Bin (1)" })).toBeNull();
+  });
+
+  it("goes through Google by itself, back to the dashboard, when the token has ended", async () => {
+    const server = await serverWithBinned({
+      binClearAnswer: { status: "needs-grant" },
+    });
+    await renderDashboard();
+    await settle();
+
+    expect(server.calendarBodies).toContainEqual(
+      expect.objectContaining({ returnTo: "expired-bin" }),
+    );
+  });
+
+  it("offers Connect, without going through Google, straight after a refusal", async () => {
+    const server = await serverWithBinned({
+      binClearAnswer: { status: "needs-grant" },
+    });
+    await renderDashboard("?bin=expired&calendar=denied");
+    await settle();
+
+    expect(server.calendarBodies).toEqual([]);
+    expect(
+      screen.getByText(/^A project in the Bin is past its 2 days\. Connect/),
+    ).toBeTruthy();
+    // The account menu's Calendar test leaves this return alone.
+    expect(screen.queryByText(/so no appointment was created/)).toBeNull();
+
+    await click(
+      screen.getByRole("button", { name: "Connect Google Calendar" }),
+    );
+
+    expect(server.calendarBodies).toContainEqual(
+      expect.objectContaining({ returnTo: "expired-bin" }),
+    );
+  });
+
+  it("says a project stays in the Bin when its appointments cannot be deleted", async () => {
+    await serverWithBinned({ binClearAnswer: { status: "unavailable" } });
+    await renderDashboard();
+    await settle();
+
+    expect(
+      screen.getByText(
+        /could not be deleted from Google Calendar, so it stays in the Bin/,
+      ),
+    ).toBeTruthy();
   });
 });
 

@@ -5,7 +5,10 @@
 //   project has, for the confirmation, or that Google's token is needed;
 // - DELETE binnedProjectsPath deletes the project's appointments from
 //   Google, then the project. If any cannot be deleted, the project stays in
-//   the Bin.
+//   the Bin;
+// - POST binnedProjectsPath clears the projects binned for longer than the
+//   cooling-off period in the same way, when the dashboard loads. Any that
+//   cannot be cleared stay in the Bin.
 // An account with no Abodeo calendar has no appointments, so its project is
 // removed without Google. As for the appointments endpoints, the token comes
 // from its cookie, or the demo account's stored access, and is never logged.
@@ -21,6 +24,7 @@ import { appointmentProjectProperty } from "./appointments-api";
 import {
   binnedProjectsPath,
   type BinnedAppointmentsResponse,
+  type ClearExpiredBinResponse,
 } from "./binned-projects-api";
 import type { CalendarRequestDependencies } from "./calendar-handler.server";
 import {
@@ -70,10 +74,11 @@ export async function handleBinnedProjectRequest(
   } = dependencies;
   const url = new URL(request.url);
   const isDelete = request.method === "DELETE";
-  if (request.method !== "GET" && !isDelete) {
+  const isClear = request.method === "POST";
+  if (request.method !== "GET" && !isDelete && !isClear) {
     return respondWithError(405, "method_not_allowed");
   }
-  if (isDelete) {
+  if (isDelete || isClear) {
     // As for the other endpoints: a form on another site cannot send JSON or
     // the account header.
     const origin = request.headers.get("Origin");
@@ -94,6 +99,19 @@ export async function handleBinnedProjectRequest(
       return respondWithJson(account.status, { error: account.error });
     }
     const { userId } = account;
+    const readAccess = () =>
+      readCalendarAccess({
+        cookieHeader: request.headers.get("Cookie"),
+        userId,
+        secret: dependencies.secret,
+        isSecure: dependencies.isSecure,
+        google: dependencies.google,
+        store: dependencies.demoAccess.store,
+        now: now(),
+        timeout,
+        reportFailure,
+      });
+    if (isClear) return await clearExpired(userId);
     let projectId: unknown;
     if (isDelete) {
       try {
@@ -111,24 +129,81 @@ export async function handleBinnedProjectRequest(
     if (!(await withTimeout(bin.isBinned(userId, projectId), timeout))) {
       return respondWithJson(404, { error: "not_found" });
     }
-    const access = await readCalendarAccess({
-      cookieHeader: request.headers.get("Cookie"),
-      userId,
-      secret: dependencies.secret,
-      isSecure: dependencies.isSecure,
-      google: dependencies.google,
-      store: dependencies.demoAccess.store,
-      now: now(),
-      timeout,
-      reportFailure,
-    });
+    const access = await readAccess();
     const response = await answer(userId, projectId, access);
     // Keeps a token just got from stored access for the requests that follow.
     if (access.cookie) response.headers.append("Set-Cookie", access.cookie);
     return response;
+
+    // Clears each expired project with its appointments. Google is reached
+    // only when there are some and the account has an Abodeo calendar.
+    async function clearExpired(userId: string) {
+      const respond = (body: ClearExpiredBinResponse) =>
+        respondWithJson(200, body);
+      const expired = await withTimeout(bin.listExpiredBin(userId), timeout);
+      if (expired.length === 0) return respond({ status: "done", cleared: 0 });
+      const calendarId = await withTimeout(
+        store.readCalendarId(userId),
+        timeout,
+      );
+      const access = calendarId === undefined ? undefined : await readAccess();
+      const withCookie = (response: Response) => {
+        if (access?.cookie) {
+          response.headers.append("Set-Cookie", access.cookie);
+        }
+        return response;
+      };
+      if (access && !access.token) {
+        return withCookie(
+          respond({
+            status: access.hasStoredAccess ? "unavailable" : "needs-grant",
+          }),
+        );
+      }
+      let cleared = 0;
+      for (const projectId of expired) {
+        try {
+          if (calendarId !== undefined && access?.token) {
+            await deleteAppointments(
+              access.token.accessToken,
+              calendarId,
+              projectId,
+            );
+          }
+          const outcome = await withTimeout(
+            bin.deletePermanently(userId, projectId),
+            timeout,
+          );
+          if (outcome.kind === "done") cleared += 1;
+        } catch (error) {
+          if (isTokenRefused(error) && !access?.hasStoredAccess) {
+            return withCookie(respond({ status: "needs-grant" }));
+          }
+          reportFailure("clear", readFailureCode(error));
+          return withCookie(respond({ status: "unavailable" }));
+        }
+      }
+      return withCookie(respond({ status: "done", cleared }));
+    }
   } catch (error) {
     reportFailure("request", readFailureCode(error));
     return respondWithError(503, "unavailable");
+  }
+
+  // Deletes each of the project's appointments, one at a time: a project
+  // has few, and Google limits how fast they can be deleted.
+  async function deleteAppointments(
+    accessToken: string,
+    calendarId: string,
+    projectId: string,
+  ) {
+    const events = await calendar.listEvents(accessToken, calendarId, {
+      name: appointmentProjectProperty,
+      value: projectId,
+    });
+    for (const { id } of events) {
+      await calendar.deleteEvent(accessToken, calendarId, id);
+    }
   }
 
   async function answer(
@@ -165,16 +240,15 @@ export async function handleBinnedProjectRequest(
     // Before confirming, the token must last long enough to delete.
     if (!token || (!isDelete && token.isNearExpiry)) return needsGrant();
     try {
-      const events = await calendar.listEvents(token.accessToken, calendarId, {
-        name: appointmentProjectProperty,
-        value: projectId,
-      });
-      if (!isDelete) return respond({ status: "ok", count: events.length });
-      // One at a time: a project has few, and Google limits how fast they
-      // can be deleted.
-      for (const { id } of events) {
-        await calendar.deleteEvent(token.accessToken, calendarId, id);
+      if (!isDelete) {
+        const events = await calendar.listEvents(
+          token.accessToken,
+          calendarId,
+          { name: appointmentProjectProperty, value: projectId },
+        );
+        return respond({ status: "ok", count: events.length });
       }
+      await deleteAppointments(token.accessToken, calendarId, projectId);
     } catch (error) {
       if (isTokenRefused(error) && !hasStoredAccess) return needsGrant();
       reportFailure(isDelete ? "delete" : "count", readFailureCode(error));
