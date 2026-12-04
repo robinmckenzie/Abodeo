@@ -3,8 +3,8 @@
 // chooses its due date, creates it, opens it and the first task's list of
 // people, chooses Priya, adds and assigns two more tasks, then fills in and
 // saves an appointment in Google Calendar (AD #161 Tour Appointment).
+import { addDays } from "../calendar-date";
 import {
-  addDays,
   describeDueDate,
   findNextFriday,
   findToday,

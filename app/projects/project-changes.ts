@@ -2,7 +2,7 @@
 // on another device, without any storage. A save says, for each field it
 // changes, the value it was based on, so that a field changed since is
 // refused rather than silently replaced.
-import { isCalendarDate } from "./due-date";
+import { isCalendarDate } from "../calendar-date";
 import {
   hasTitle,
   isAssigneeId,

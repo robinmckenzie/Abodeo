@@ -1,6 +1,13 @@
 // A project's due date: a calendar date with no time of day, saved as
 // "YYYY-MM-DD". Its weekday is worked out in UTC, so that the same saved date
 // shows the same day in every time zone.
+import {
+  addDays,
+  formatCalendarDate,
+  readCalendarDate,
+  toCalendarDate,
+  toUtc,
+} from "../calendar-date";
 
 export const monthNames = [
   "January",
@@ -28,30 +35,6 @@ export const weekdayNames = [
   "Sunday",
 ] as const;
 
-// Month is 0 for January, as in Date.
-export type CalendarDate = { year: number; month: number; day: number };
-
-export function isCalendarDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-  const { year, month, day } = readCalendarDate(value);
-  return formatCalendarDate(toCalendarDate(toUtc(year, month, day))) === value;
-}
-
-export function readCalendarDate(date: string): CalendarDate {
-  const [year, month, day] = date.split("-").map(Number);
-  return { year, month: month - 1, day };
-}
-
-export function formatCalendarDate({ year, month, day }: CalendarDate) {
-  return [
-    String(year).padStart(4, "0"),
-    String(month + 1).padStart(2, "0"),
-    String(day).padStart(2, "0"),
-  ].join("-");
-}
-
 // Today in the browser's own time zone, as the user sees it.
 export function findToday(now = new Date()) {
   return formatCalendarDate({
@@ -59,11 +42,6 @@ export function findToday(now = new Date()) {
     month: now.getMonth(),
     day: now.getDate(),
   });
-}
-
-export function addDays(date: string, days: number) {
-  const { year, month, day } = readCalendarDate(date);
-  return formatCalendarDate(toCalendarDate(toUtc(year, month, day + days)));
 }
 
 // The same day of another month, or that month's last day if it is shorter.
@@ -106,19 +84,4 @@ export function listMonthWeeks(year: number, month: number) {
   const weeks: (string | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
-}
-
-// Unlike Date.UTC, this does not read years 0 to 99 as 1900 to 1999. Days and
-// months beyond their range carry over, as in Date.
-function toUtc(year: number, month: number, day: number) {
-  return new Date(0).setUTCFullYear(year, month, day);
-}
-
-function toCalendarDate(time: number): CalendarDate {
-  const date = new Date(time);
-  return {
-    year: date.getUTCFullYear(),
-    month: date.getUTCMonth(),
-    day: date.getUTCDate(),
-  };
 }

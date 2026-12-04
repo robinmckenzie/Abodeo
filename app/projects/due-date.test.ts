@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  addDays,
   addMonths,
   describeDueDate,
   findNextFriday,
   findToday,
   findWeekday,
-  isCalendarDate,
   listMonthWeeks,
 } from "./due-date";
 
@@ -30,18 +28,6 @@ describe("due dates", () => {
     expect(findNextFriday("2026-12-26")).toBe("2027-01-01");
   });
 
-  it("accepts only real calendar dates, as YYYY-MM-DD", () => {
-    expect(isCalendarDate("2026-10-16")).toBe(true);
-    expect(isCalendarDate("2028-02-29")).toBe(true);
-    expect(isCalendarDate("0050-01-01")).toBe(true);
-    expect(isCalendarDate("2027-02-29")).toBe(false);
-    expect(isCalendarDate("2026-13-01")).toBe(false);
-    expect(isCalendarDate("2026-10-00")).toBe(false);
-    expect(isCalendarDate("2026-1-16")).toBe(false);
-    expect(isCalendarDate(20261016)).toBe(false);
-    expect(isCalendarDate(null)).toBe(false);
-  });
-
   it("finds the weekday and describes the date in full", () => {
     expect(findWeekday("2026-10-16")).toBe("Friday");
     expect(findWeekday("2026-10-18")).toBe("Sunday");
@@ -55,21 +41,12 @@ describe("due dates", () => {
       for (const zone of ["Pacific/Kiritimati", "America/Los_Angeles"]) {
         process.env.TZ = zone;
         expect(describeDueDate("2026-10-16")).toBe("Friday 16 October 2026");
-        expect(addDays("2026-03-28", 1)).toBe("2026-03-29");
         expect(listMonthWeeks(2026, 9)[0][3]).toBe("2026-10-01");
       }
     } finally {
       if (original === undefined) delete process.env.TZ;
       else process.env.TZ = original;
     }
-  });
-
-  it("moves by days across months, years and leap days", () => {
-    expect(addDays("2026-10-31", 1)).toBe("2026-11-01");
-    expect(addDays("2026-01-01", -1)).toBe("2025-12-31");
-    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
-    expect(addDays("2028-03-01", -1)).toBe("2028-02-29");
-    expect(addDays("2026-10-16", 7)).toBe("2026-10-23");
   });
 
   it("moves by months, keeping the day where the month has it", () => {

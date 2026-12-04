@@ -11,15 +11,13 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { ArrowIcon } from "../ui/icons";
 
+import { addDays, isCalendarDate, readCalendarDate } from "../calendar-date";
 import {
-  addDays,
   addMonths,
   describeDueDate,
   findToday,
-  isCalendarDate,
   listMonthWeeks,
   monthNames,
-  readCalendarDate,
   weekdayNames,
 } from "./due-date";
 
