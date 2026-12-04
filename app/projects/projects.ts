@@ -1,7 +1,7 @@
 // Projects and the rules for their fields, without any storage, so that the
 // same rules can apply whether projects are kept in the browser or, later, in
 // a database.
-import { isCalendarDate } from "./due-date";
+import { isCalendarDate } from "../calendar-date";
 import { copyTask, isTask, type Task } from "./tasks";
 
 // What is saved is a person's id, so that the names shown can change without

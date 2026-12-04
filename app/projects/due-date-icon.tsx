@@ -2,11 +2,8 @@
 // after Robin's reference: the full weekday above a large date number, and a
 // strip in the month's own colour with its name. Screen readers hear the date
 // in the bar's name instead.
-import {
-  findWeekday,
-  monthNames,
-  readCalendarDate,
-} from "./due-date";
+import { readCalendarDate } from "../calendar-date";
+import { findWeekday, monthNames } from "./due-date";
 
 const ringCount = 6;
 

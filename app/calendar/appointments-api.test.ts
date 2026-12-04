@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  addOneDay,
   addOneHour,
   buildProjectReturnSearch,
-  isDate,
   isWallTime,
   maxNotesLength,
   maxTitleLength,
@@ -23,25 +21,19 @@ const timed: AppointmentFields = {
 };
 
 describe("dates and times", () => {
-  it("accepts only real dates and wall times", () => {
-    expect(isDate("2026-02-28")).toBe(true);
-    expect(isDate("2026-02-30")).toBe(false);
-    expect(isDate("2026-2-3")).toBe(false);
+  it("accepts only real wall times", () => {
     expect(isWallTime("2026-11-02T23:59")).toBe(true);
+    expect(isWallTime("0050-01-01T10:00")).toBe(true);
+    expect(isWallTime("2026-02-30T10:00")).toBe(false);
     expect(isWallTime("2026-11-02T24:00")).toBe(false);
     expect(isWallTime("2026-11-02T10:60")).toBe(false);
     expect(isWallTime("2026-11-02")).toBe(false);
   });
 
-  it("adds a day across month and year ends", () => {
-    expect(addOneDay("2026-11-02")).toBe("2026-11-03");
-    expect(addOneDay("2026-12-31")).toBe("2027-01-01");
-    expect(addOneDay("2028-02-28")).toBe("2028-02-29");
-  });
-
   it("adds an hour across midnight, and gives nothing for a bad time", () => {
     expect(addOneHour("2026-11-02T10:15")).toBe("2026-11-02T11:15");
     expect(addOneHour("2026-12-31T23:30")).toBe("2027-01-01T00:30");
+    expect(addOneHour("0050-12-31T23:30")).toBe("0051-01-01T00:30");
     expect(addOneHour("")).toBe("");
   });
 });
@@ -63,6 +55,12 @@ describe("moveEnd", () => {
     expect(moveEnd("", "2026-12-06T12:30", "2026-12-07T10:00")).toBe(
       "2026-12-07T11:00",
     );
+  });
+
+  it("keeps years 0000 to 0099 as they are", () => {
+    expect(
+      moveEnd("0050-06-01T10:00", "0050-06-01T12:30", "0050-06-02T09:00"),
+    ).toBe("0050-06-02T11:30");
   });
 
   it("leaves the end alone while the start is half typed", () => {
@@ -91,6 +89,9 @@ describe("validateAppointmentFields", () => {
       ok: true,
       value: { allDay: true, start: "2026-12-31", end: "2027-01-01" },
     });
+    expect(
+      validateAppointmentFields({ ...timed, allDay: true, start: "0050-01-01" }),
+    ).toMatchObject({ ok: true, value: { end: "0050-01-02" } });
   });
 
   it("refuses a missing or over-long title and over-long notes", () => {

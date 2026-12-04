@@ -1,6 +1,7 @@
 // Appointments between the server and the browser (AD #70 Add Appointments
 // To Projects). Both sides import it, so it uses neither Node nor browser
 // APIs. An appointment is a Google Calendar event: Abodeo keeps no copy.
+import { addDays, isCalendarDate, toUtc } from "../calendar-date";
 import { isProjectId } from "../projects/projects-api";
 import {
   calendarBasePath,
@@ -85,28 +86,13 @@ export type AppointmentProblem =
   | "end-invalid"
   | "end-before-start";
 
-const dateShape = /^(\d{4})-(\d{2})-(\d{2})$/;
 const wallTimeShape = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
-
-function isRealDate(year: number, month: number, day: number) {
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
-}
-
-export function isDate(value: string) {
-  const match = dateShape.exec(value);
-  return match !== null && isRealDate(+match[1], +match[2], +match[3]);
-}
 
 export function isWallTime(value: string) {
   const match = wallTimeShape.exec(value);
   return (
     match !== null &&
-    isRealDate(+match[1], +match[2], +match[3]) &&
+    isCalendarDate(value.slice(0, 10)) &&
     +match[4] < 24 &&
     +match[5] < 60
   );
@@ -116,26 +102,24 @@ function pad(value: number, length = 2) {
   return String(value).padStart(length, "0");
 }
 
-// The day after a date, "YYYY-MM-DD".
-export function addOneDay(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month - 1, day + 1));
-  return `${pad(next.getUTCFullYear(), 4)}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
-}
+const minute = 60 * 1000;
+const hour = 60 * minute;
 
 // Wall times as clock readings, with no time zone: Google places them in it.
 function readWallTime(wallTime: string) {
   const match = wallTimeShape.exec(wallTime);
   if (!match || !isWallTime(wallTime)) return null;
-  return Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4], +match[5]);
+  return (
+    toUtc(+match[1], +match[2] - 1, +match[3]) +
+    +match[4] * hour +
+    +match[5] * minute
+  );
 }
 
 function formatWallTime(time: number) {
   const date = new Date(time);
   return `${pad(date.getUTCFullYear(), 4)}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
 }
-
-const hour = 60 * 60 * 1000;
 
 // An hour after a wall time, "YYYY-MM-DDTHH:mm", or "" if it is not one.
 export function addOneHour(wallTime: string) {
@@ -202,10 +186,10 @@ export function validateAppointmentFields(
   }
   const { notes, allDay, start, end } = fields;
   if (allDay) {
-    if (!isDate(start)) return { ok: false, problem: "start-invalid" };
+    if (!isCalendarDate(start)) return { ok: false, problem: "start-invalid" };
     return {
       ok: true,
-      value: { title, notes, allDay, start, end: addOneDay(start) },
+      value: { title, notes, allDay, start, end: addDays(start, 1) },
     };
   }
   if (!isWallTime(start)) return { ok: false, problem: "start-invalid" };
