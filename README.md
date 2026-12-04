@@ -34,6 +34,7 @@ Run these from the repository root.
 | `npm run typecheck` | Checks the TypeScript types. |
 | `npm run lint` | Checks the code with ESLint. |
 | `npm test` | Runs the tests once with Vitest. |
+| `npm run smoke` | Runs the browser smoke checks in `smoke/` with Playwright, in the installed Chrome. Starts its own server on port 5190 and stops it afterwards. |
 
 ## Sign-in
 

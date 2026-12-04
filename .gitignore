@@ -20,3 +20,6 @@
 # Planning notes: files directly in .review/ are committed so they sync between
 # Robin's machines. Subfolders hold throwaway copies, such as review snapshots.
 /.review/*/
+
+# The smoke suite's output (AD #26): failure screenshots, emptied each run.
+/test-results/
