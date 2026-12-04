@@ -35,7 +35,7 @@ Callers switched to `../calendar-date` for the moved names: `due-date-picker.tsx
 
 - New `app/calendar-date.test.ts`, taking over the `isCalendarDate` and `addDays` tests from `due-date.test.ts` and the `isDate` and `addOneDay` ones from `appointments-api.test.ts`, and covering: leap days (2028-02-29 accepted, 2027-02-29 and 2100-02-29 rejected, 2000-02-29 accepted), month and year ends both ways, rejected shapes (short parts, extra text, wall times, non-strings), impossible dates (month 00 and 13, day 00 and 32, 30 February), years 0000-0099 accepted and moved across their own year end, `readCalendarDate`/`formatCalendarDate` round trip with padding, and `addDays` unaffected by the browser's time zone (`TZ` switched as in the due-date test).
 - `due-date.test.ts`: keeps its time zone test for `describeDueDate` and `listMonthWeeks`; the `addDays` line there moves to the new test.
-- `appointments-api.test.ts`: `isWallTime` gains a 0050 case and a 30 February case; `addOneHour` and `moveEnd` gain a 0050 case; `validateAppointmentFields` gains an all-day 0050 start, giving the next day as its end.
+- `appointments-api.test.ts`: `isWallTime` gains a 0050 case (decision 1) and a 30 February case.
 
 ## Out of scope
 
@@ -48,3 +48,7 @@ Callers switched to `../calendar-date` for the moved names: `due-date-picker.tsx
 - `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`, and `npm run smoke` once before the commit.
 - No visible change, so no separate browser check beyond the smoke suite.
 - `git grep` that no `Date.UTC(` remains in `appointments-api.ts` and no copy of the moved functions remains in either file.
+
+## Changes during implementation
+
+- Robin asked for the year-0050 tests of `addOneHour`, `moveEnd` and an all-day start to be removed, as a rare case outside the prototype scope. The `readWallTime` change stays.
