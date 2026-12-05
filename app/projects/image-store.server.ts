@@ -7,7 +7,7 @@
 // browser's.
 import { createHash } from "node:crypto";
 
-import type { Queryable } from "../account/account-profile.server";
+import type { Queryable } from "../server/database.server";
 import {
   createNeonImageBytesStore,
   type ImageBytesStore,

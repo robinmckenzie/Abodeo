@@ -3,14 +3,6 @@
 Known shortcuts in the code that work today but should be cleaned up. Each
 entry says what the shortcut is and what to do about it.
 
-## Shared server infrastructure lives in the profile module
-
-`account-profile.server.ts` owns the JSON responses, timeouts, error-code
-extraction and database and session types used across the server, and
-`calendar-store.server.ts` declares its own database type. Move the shared
-parts into clearly named server modules and keep profile persistence and
-request handling together.
-
 ## Duplicated calendar-date primitives
 
 `due-date.ts` and `appointments-api.ts` each implement date validation,

@@ -4,7 +4,7 @@
 // the bytes can move to a file store later: the details, caption and sizes
 // stay in project_image either way. Removing an image needs no method here,
 // as its bytes go with its details.
-import type { Queryable } from "../account/account-profile.server";
+import type { Queryable } from "../server/database.server";
 import type { ImageKind } from "./images-api";
 
 export type ImageKey = {

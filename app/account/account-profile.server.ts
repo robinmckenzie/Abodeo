@@ -1,40 +1,21 @@
 // The profile endpoint: the signed-in account's preferred name. Whose profile
 // is read or changed comes only from the session cookie, never from anything
 // else in the request, and only the preferred name is ever read from a body.
+import { readErrorCode, type Queryable } from "../server/database.server";
 import {
-  normalisePreferredName,
-  type AccountErrorCode,
-  type AccountErrorResponse,
-  type AccountProfileResponse,
-} from "./account-api";
+  respondWithError,
+  respondWithJson,
+} from "../server/json-response.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 
-// How long a request may wait for the session or the database.
-export const accountStoreTimeout = 5000;
-
-export const accountResponseHeaders = {
-  "Content-Type": "application/json",
-  "Cache-Control": "no-store",
-} as const;
+import { normalisePreferredName } from "./account-api";
+import type { ReadSessionUserId } from "./account-auth.server";
 
 // Reads and changes preferred names, keyed by account.
 export type ProfileStore = {
   read(userId: string): Promise<string | null>;
   // Saves the name, or removes it when null.
   write(userId: string, preferredName: string | null): Promise<void>;
-};
-
-// The signed-in account's id, from a request's headers, or undefined when
-// there is none.
-export type ReadSessionUserId = (
-  headers: Headers,
-) => Promise<string | undefined>;
-
-// The part of a Postgres pool that the store uses.
-export type Queryable = {
-  query(
-    text: string,
-    values: unknown[],
-  ): Promise<{ rows: Record<string, unknown>[] }>;
 };
 
 // The store over the user_profile table in db/account-tables.sql.
@@ -63,47 +44,6 @@ export function createProfileStore(database: Queryable): ProfileStore {
       );
     },
   };
-}
-
-export function respondWithJson(
-  status: number,
-  body: AccountProfileResponse | AccountErrorResponse | object,
-) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: accountResponseHeaders,
-  });
-}
-
-export function respondWithError(status: number, error: AccountErrorCode) {
-  return respondWithJson(status, { error } satisfies AccountErrorResponse);
-}
-
-// Rejects if the work takes longer than the timeout.
-export async function withTimeout<Result>(
-  work: Promise<Result>,
-  timeout: number,
-): Promise<Result> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      work,
-      new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error("timed out")), timeout);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// A short code from a database or network error, never its message, which
-// can carry details of the connection.
-export function readErrorCode(error: unknown) {
-  const code = (error as { code?: unknown } | null)?.code;
-  return typeof code === "string" && /^[\w-]{1,40}$/.test(code)
-    ? code
-    : undefined;
 }
 
 function reportProfileFailure(code: string | undefined) {

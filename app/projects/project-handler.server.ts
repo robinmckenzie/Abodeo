@@ -3,13 +3,10 @@
 // from the session cookie, never from anything in the request. The page
 // also names the account it is working for, and a request naming another is
 // refused without changing anything.
-import {
-  accountStoreTimeout,
-  readErrorCode,
-  respondWithJson,
-  withTimeout,
-  type ReadSessionUserId,
-} from "../account/account-profile.server";
+import type { ReadSessionUserId } from "../account/account-auth.server";
+import { readErrorCode } from "../server/database.server";
+import { respondWithJson } from "../server/json-response.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import { readProjectFields, readProjectSave } from "./project-changes";
 import type { ProjectStore } from "./project-store.server";
 import { peopleVersion, readPeople, type Person } from "./people";

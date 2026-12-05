@@ -1,5 +1,5 @@
 // One database transaction, for the stores whose changes must apply together.
-import type { Queryable } from "../account/account-profile.server";
+import type { Queryable } from "../server/database.server";
 
 // A database that can also give one connection for a transaction, as the
 // Neon pool does.
