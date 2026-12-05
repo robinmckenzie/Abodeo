@@ -581,6 +581,22 @@ describe("createAccountRequestHandler", () => {
     expect(after.status).toBe(401);
   });
 
+  it("answers a project's images from the images endpoints, not the projects ones", async () => {
+    const { auth, handle } = createTestHandler();
+    const ada = await signInTestAccount(auth);
+
+    const response = await handle(
+      request("/api/projects/p1/images", {
+        headers: { cookie: ada.cookie, "X-Abodeo-Account": ada.user.id },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(
+      expect.objectContaining({ images: [] }),
+    );
+  });
+
   it("reaches only the signed-in account's people, and none after signing out", async () => {
     const { auth, handle } = createTestHandler();
     const ada = await signInTestAccount(auth);
