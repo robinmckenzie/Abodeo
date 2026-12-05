@@ -114,12 +114,14 @@ export async function collectSeedAppointments(
 // Puts the account's calendar back to the seed: every event in it, the
 // earlier visitors' among them, is deleted, and the seed's events are added.
 // The calendar itself is kept, as Google takes about 7 seconds to make one.
-// Does nothing without stored access. A failure is reported and not thrown:
+// An all-day event's day is worked out from today in the time zone (the
+// visitor's). Does nothing without stored access. A failure is reported and not thrown:
 // the visitor still gets in, and the database is already reset.
 export async function restoreSeedAppointments(
   dependencies: SeedAppointmentDependencies,
   userId: string,
   appointments: SeedAppointment[],
+  timeZone: string,
 ) {
   const {
     calendar,
@@ -147,7 +149,7 @@ export async function restoreSeedAppointments(
         accessToken,
         userId,
         timeZone: null,
-        event: rule ? moveEvent(event, rule, restoredAt) : event,
+        event: rule ? moveEvent(event, rule, restoredAt, timeZone) : event,
         store,
         calendar,
         timeout,

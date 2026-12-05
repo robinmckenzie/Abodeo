@@ -1,7 +1,10 @@
 // The demo seed's dates that move with the day (AD #138 Demo Entry And Seed).
 // Saving the seed turns a date into a rule: the nth date with a weekday whose
 // start is still ahead. A reset works the rule out again from the new
-// visitor's today, so a seeded brunch is always on a Sunday to come.
+// visitor's today, so a seeded brunch is always on a Sunday to come. A whole
+// day (a due date or an all-day event) ends at midnight in the time zone of
+// the browser that saves or resets the seed (AD #198 Demo Due Dates In The
+// Visitor's Day), or in UTC when it is not known.
 import type { CalendarEvent } from "../calendar/google-calendar.server";
 
 // weekday is 0 for Sunday to 6 for Saturday. nth counts from 1.
@@ -13,9 +16,19 @@ export class SeedPastDateError extends Error {
 }
 
 const dayMs = 24 * 60 * 60 * 1000;
-// A date counts until the end of its day (UTC), whether it is a due date or
-// an all-day event.
+// Date arithmetic is done on UTC midnights, which never change their clocks.
 const wholeDay = "T00:00:00Z";
+
+// The value if it names a time zone this server knows, otherwise UTC.
+export function readTimeZone(value: unknown) {
+  if (typeof value !== "string" || value === "") return "UTC";
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: value });
+    return value;
+  } catch {
+    return "UTC";
+  }
+}
 
 type EventTime = CalendarEvent["start"];
 
@@ -47,9 +60,6 @@ function parseDateTime(value: string) {
 // When the date's occurrence stops counting as ahead.
 type StartsAt = (date: string) => number;
 
-function dueDateStartsAt(date: string) {
-  return Date.parse(`${date}${wholeDay}`) + dayMs - 1;
-}
 
 // The instant of a wall time in a named zone, with the zone's offset on that
 // date, so that a change of clocks between the saved day and another day is
@@ -80,8 +90,19 @@ function zonedInstant(date: string, time: string, timeZone: string) {
   return wall - offsetAt(first);
 }
 
-function eventStartsAt(start: EventTime): { date: string; startsAt: StartsAt } {
-  if ("date" in start) return { date: start.date, startsAt: dueDateStartsAt };
+// A whole day stops counting as ahead at the end of its last moment in the
+// zone, the instant before the next day's midnight.
+function wholeDayStartsAt(timeZone: string): StartsAt {
+  return (date) => zonedInstant(addDays(date, 1), "00:00:00", timeZone) - 1;
+}
+
+function eventStartsAt(
+  start: EventTime,
+  timeZone: string,
+): { date: string; startsAt: StartsAt } {
+  if ("date" in start) {
+    return { date: start.date, startsAt: wholeDayStartsAt(timeZone) };
+  }
   const { date, time, offset = "Z" } = parseDateTime(start.dateTime);
   if (start.timeZone) {
     const timeZone = start.timeZone;
@@ -97,8 +118,8 @@ function eventStartsAt(start: EventTime): { date: string; startsAt: StartsAt } {
 }
 
 // The dates with the weekday that are still ahead, soonest first, starting
-// from the day before today in UTC (a start with an offset can be a day
-// either side of it).
+// from the day before today in UTC (a time zone or a start with an offset
+// can be a day either side of it).
 function* datesAhead(now: number, weekday: number, startsAt: StartsAt) {
   let date = addDays(new Date(now).toISOString().slice(0, 10), -1);
   for (;;) {
@@ -128,31 +149,37 @@ function dateFor({ weekday, nth }: DateRule, startsAt: StartsAt, now: number) {
 }
 
 // A project's due date ("YYYY-MM-DD") as a rule. Throws SeedPastDateError if
-// the day has gone.
-export function ruleForDate(date: string, now: number) {
-  return ruleFor(date, dueDateStartsAt, now);
+// the day has gone in the time zone.
+export function ruleForDate(date: string, now: number, timeZone = "UTC") {
+  return ruleFor(date, wholeDayStartsAt(timeZone), now);
 }
 
-export function dateFromRule(rule: DateRule, now: number) {
-  return dateFor(rule, dueDateStartsAt, now);
+export function dateFromRule(rule: DateRule, now: number, timeZone = "UTC") {
+  return dateFor(rule, wholeDayStartsAt(timeZone), now);
 }
 
 // An appointment's start as a rule. Throws SeedPastDateError if the start has
-// passed.
-export function ruleForEvent(event: CalendarEvent, now: number) {
-  const { date, startsAt } = eventStartsAt(event.start);
+// passed (for an all-day event, if its day has gone in the time zone).
+export function ruleForEvent(
+  event: CalendarEvent,
+  now: number,
+  timeZone = "UTC",
+) {
+  const { date, startsAt } = eventStartsAt(event.start, timeZone);
   return ruleFor(date, startsAt, now);
 }
 
 // The event moved to the date the rule gives now, keeping its time of day and
 // length. A time with a zone name is sent as wall time and zone, so that a
-// change of clocks cannot move it.
+// change of clocks cannot move it. The time zone is the visitor's, for an
+// all-day event.
 export function moveEvent(
   event: CalendarEvent,
   rule: DateRule,
   now: number,
+  timeZone = "UTC",
 ): CalendarEvent {
-  const { date, startsAt } = eventStartsAt(event.start);
+  const { date, startsAt } = eventStartsAt(event.start, timeZone);
   const days = daysBetween(date, dateFor(rule, startsAt, now));
   const shift = (time: EventTime): EventTime => {
     if ("date" in time) return { date: addDays(time.date, days) };

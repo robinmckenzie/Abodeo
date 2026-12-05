@@ -16,6 +16,7 @@ import {
   type DemoActivityAccessResponse,
   type DemoEventReport,
   type AccountStatusResponse,
+  type SeedSaveRequest,
   type SeedSaveResponse,
   type SeedStatusResponse,
 } from "./account-api";
@@ -265,14 +266,19 @@ export async function requestSeedCalendar(fetchFn: Fetch = fetch) {
 
 // Saves the demo account's projects, people and images as the seed. Gives
 // "too-large" if its images are over the limits, "past-date" if a due date or
-// an appointment start has passed, or undefined if it could not be saved.
+// an appointment start has passed (a day ends at midnight in the browser's
+// time zone), or undefined if it could not be saved.
 export async function saveSeed(
   fetchFn: Fetch = fetch,
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ): Promise<SeedSaveResponse | "too-large" | "past-date" | undefined> {
   try {
-    const response = await sendRequest(fetchFn, accountSeedPath, {
-      method: "PUT",
-    });
+    const response = await sendJson(
+      fetchFn,
+      accountSeedPath,
+      { timeZone } satisfies SeedSaveRequest,
+      "PUT",
+    );
     if (response.status === 413) return "too-large";
     if (response.status === 422) return "past-date";
     return readSavedSeed(response.ok ? await response.json() : undefined);

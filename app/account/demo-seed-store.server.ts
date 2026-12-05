@@ -45,15 +45,18 @@ export type DemoSeedStore = {
   // Saves the account's projects (not in the Bin), people and the projects'
   // images, with the appointments given, as the seed, replacing any earlier
   // seed. Throws SeedTooLargeError if an image or all together are over the
-  // limits.
+  // limits, and SeedPastDateError if a date has gone in the time zone (the
+  // saver's browser's).
   save(
     userId: string,
     appointments: SeedAppointment[],
+    timeZone: string,
   ): Promise<SeedSaveResponse>;
   // Puts the account back to the saved seed: its projects (with the Bin),
-  // images and people are replaced by the seed's. Gives false, changing
-  // nothing, if no seed has been saved.
-  reset(userId: string): Promise<boolean>;
+  // images and people are replaced by the seed's, with due dates worked out
+  // from today in the time zone (the visitor's browser's). Gives false,
+  // changing nothing, if no seed has been saved.
+  reset(userId: string, timeZone: string): Promise<boolean>;
 };
 
 type SavedProject = { id: string; data: unknown; dueRule?: DateRule };
@@ -63,13 +66,18 @@ function readDueDate(data: unknown) {
   return typeof dueDate === "string" ? dueDate : undefined;
 }
 
-// The seed's projects with each due date worked out again from now, or as
-// saved if the project has no rule (a seed saved before dates moved).
-function moveDueDates(projects: SavedProject[], now: number) {
+// The seed's projects with each due date worked out again from now in the
+// time zone, or as saved if the project has no rule (a seed saved before
+// dates moved).
+function moveDueDates(
+  projects: SavedProject[],
+  now: number,
+  timeZone: string,
+) {
   return projects.map(({ id, data, dueRule }) => ({
     id,
     data: dueRule
-      ? { ...(data as object), dueDate: dateFromRule(dueRule, now) }
+      ? { ...(data as object), dueDate: dateFromRule(dueRule, now, timeZone) }
       : data,
   }));
 }
@@ -124,7 +132,7 @@ export function createDemoSeedStore(
       return (rows[0]?.appointments ?? []) as SeedAppointment[];
     },
 
-    save: (userId, appointments) =>
+    save: (userId, appointments, timeZone) =>
       inTransaction(database, async (client) => {
         const { rows } = await client.query(
           `select id, data from project
@@ -154,11 +162,11 @@ export function createDemoSeedStore(
           const dueDate = readDueDate(data);
           return dueDate === undefined
             ? { id, data }
-            : { id, data, dueRule: ruleForDate(dueDate, saveTime) };
+            : { id, data, dueRule: ruleForDate(dueDate, saveTime, timeZone) };
         });
         const movingAppointments = appointments.map((appointment) => ({
           ...appointment,
-          rule: ruleForEvent(appointment.event, saveTime),
+          rule: ruleForEvent(appointment.event, saveTime, timeZone),
         }));
         const people = JSON.parse(
           serialisePeople(await readAccountPeople(client, userId)),
@@ -205,13 +213,14 @@ export function createDemoSeedStore(
         };
       }),
 
-    reset: (userId) =>
+    reset: (userId, timeZone) =>
       inTransaction(database, async (client) => {
         const found = await client.query("select projects from demo_seed", []);
         if (found.rows.length === 0) return false;
         const projects = moveDueDates(
           found.rows[0].projects as SavedProject[],
           now(),
+          timeZone,
         );
         await lockAccountPeople(client, userId);
         // Removing a project removes its images and their files.

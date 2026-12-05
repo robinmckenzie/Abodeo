@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SignInCapture } from "./account-auth.server";
 import { demoAccountEmail } from "./account-api";
-import { isCalendarDue, respondWithDemoSignIn } from "./demo-sign-in.server";
+import { readCalendarDueZone, respondWithDemoSignIn } from "./demo-sign-in.server";
 import {
   createTestAuth,
   signInTestAccount,
@@ -18,7 +18,7 @@ describe("respondWithDemoSignIn", () => {
       sub: "demo-sub",
     });
     const response = await respondWithDemoSignIn(
-      new Request(`${testBaseUrl}/demo`),
+      new Request(`${testBaseUrl}/demo?zone=UTC`),
       auth,
     );
     expect(response.status).toBe(302);
@@ -39,7 +39,7 @@ describe("respondWithDemoSignIn", () => {
     await signInTestAccount(auth, { email: "other@example.com", sub: "other" });
     const response = await respondWithDemoSignIn(
       new Request(
-        `${testBaseUrl}/demo?email=other@example.com&user=other&label=Acme`,
+        `${testBaseUrl}/demo?zone=UTC&email=other@example.com&user=other&label=Acme`,
       ),
       auth,
     );
@@ -53,7 +53,7 @@ describe("respondWithDemoSignIn", () => {
   it("gives 404 when the demo account does not exist", async () => {
     const { auth } = createTestAuth();
     const response = await respondWithDemoSignIn(
-      new Request(`${testBaseUrl}/demo`),
+      new Request(`${testBaseUrl}/demo?zone=UTC`),
       auth,
     );
     expect(response.status).toBe(404);
@@ -79,10 +79,10 @@ describe("respondWithDemoSignIn", () => {
     }
 
     it("marks the next site visit as a demo entry, new or returning (AD #140)", async () => {
-      const first = await openDemo("/demo?label=Acme");
+      const first = await openDemo("/demo?zone=UTC&label=Acme");
       expect(first.value("abodeo_demo_entry")).toBe("abodeo_demo_entry=new");
       const again = await openDemo(
-        "/demo?label=Acme",
+        "/demo?zone=UTC&label=Acme",
         first.value("abodeo_visitor"),
       );
       expect(again.value("abodeo_demo_entry")).toBe(
@@ -91,7 +91,7 @@ describe("respondWithDemoSignIn", () => {
     });
 
     it("gives a new visitor a word and keeps the label from the address", async () => {
-      const { capture, value } = await openDemo("/demo?label=Moodys");
+      const { capture, value } = await openDemo("/demo?zone=UTC&label=Moodys");
       expect(capture.demoUsage?.label).toBe("Moodys");
       expect(capture.demoUsage?.word).toMatch(/^[a-z]{8}$/);
       expect(value("abodeo_label")).toBe("abodeo_label=Moodys");
@@ -101,27 +101,27 @@ describe("respondWithDemoSignIn", () => {
     });
 
     it("keeps the same word when the label changes", async () => {
-      const first = await openDemo("/demo?label=Moodys");
+      const first = await openDemo("/demo?zone=UTC&label=Moodys");
       const word = first.capture.demoUsage?.word;
       const second = await openDemo(
-        "/demo?label=Bob",
+        "/demo?zone=UTC&label=Bob",
         `abodeo_visitor=${word}`,
       );
       expect(second.capture.demoUsage).toEqual({ label: "Bob", word });
     });
 
     it("uses the word as the label when the address has none, again on a second visit", async () => {
-      const first = await openDemo("/demo");
+      const first = await openDemo("/demo?zone=UTC");
       const word = first.capture.demoUsage?.word;
       expect(first.capture.demoUsage?.label).toBe(word);
-      const second = await openDemo("/demo", `abodeo_visitor=${word}`);
+      const second = await openDemo("/demo?zone=UTC", `abodeo_visitor=${word}`);
       expect(second.capture.demoUsage).toEqual({ label: word, word });
     });
 
     it("treats an invalid label or PUBLIC as no label", async () => {
-      const bad = await openDemo("/demo?label=a%3Cb");
+      const bad = await openDemo("/demo?zone=UTC&label=a%3Cb");
       expect(bad.capture.demoUsage?.label).toBe(bad.capture.demoUsage?.word);
-      const clear = await openDemo("/demo?label=public");
+      const clear = await openDemo("/demo?zone=UTC&label=public");
       expect(clear.capture.demoUsage?.label).toBe(
         clear.capture.demoUsage?.word,
       );
@@ -129,21 +129,27 @@ describe("respondWithDemoSignIn", () => {
   });
 
   describe("reset to the seed", () => {
-    async function openDemo(cookie?: string, hasSeed = true) {
+    async function openDemo(
+      cookie?: string,
+      hasSeed = true,
+      address = "/demo?zone=Pacific%2FAuckland",
+    ) {
       const { auth } = createTestAuth();
       const { user } = await signInTestAccount(auth, {
         email: demoAccountEmail,
         sub: "demo",
       });
       const resets: string[] = [];
+      const timeZones: string[] = [];
       const response = await respondWithDemoSignIn(
-        new Request(`${testBaseUrl}/demo`, {
+        new Request(`${testBaseUrl}${address}`, {
           headers: cookie ? { Cookie: cookie } : {},
         }),
         auth,
         {},
-        async (userId) => {
+        async (userId, timeZone) => {
           resets.push(userId);
+          timeZones.push(timeZone);
           return hasSeed;
         },
       );
@@ -151,7 +157,9 @@ describe("respondWithDemoSignIn", () => {
         .getSetCookie()
         .find((c) => c.startsWith("abodeo_demo_calendar="));
       return {
+        response,
         resets,
+        timeZones,
         userId: user.id,
         location: response.headers.get("Location"),
         calendarDue,
@@ -159,13 +167,51 @@ describe("respondWithDemoSignIn", () => {
     }
 
     it("resets the demo account for a new visitor, and leaves the calendar due", async () => {
-      const { resets, userId, location, calendarDue } = await openDemo();
+      const { resets, timeZones, userId, location, calendarDue } =
+        await openDemo();
       expect(resets).toEqual([userId]);
+      // AD #198: in the visitor's time zone, which the calendar keeps too.
+      expect(timeZones).toEqual(["Pacific/Auckland"]);
       expect(location).toBe(`${testBaseUrl}/?demo`);
       // Sent only to the request that puts the calendar back.
       expect(calendarDue).toContain("Path=/api/account/seed/calendar");
-      expect(isCalendarDue(new Headers({ Cookie: calendarDue!.split(";")[0] })))
-        .toBe(true);
+      expect(
+        readCalendarDueZone(
+          new Headers({ Cookie: calendarDue!.split(";")[0] }),
+        ),
+      ).toBe("Pacific/Auckland");
+    });
+
+    it("first asks a new visitor's browser for its time zone (AD #198)", async () => {
+      const { response, resets } = await openDemo(
+        undefined,
+        true,
+        "/demo?label=Acme",
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toContain("text/html");
+      expect(response.headers.getSetCookie()).toEqual([]);
+      expect(await response.text()).toContain("location.replace");
+      expect(resets).toEqual([]);
+    });
+
+    it("resets in UTC when the time zone is empty or unknown", async () => {
+      const empty = await openDemo(undefined, true, "/demo?zone=");
+      const unknown = await openDemo(undefined, true, "/demo?zone=Not%2FAZone");
+      expect([...empty.timeZones, ...unknown.timeZones]).toEqual([
+        "UTC",
+        "UTC",
+      ]);
+      expect(empty.location).toBe(`${testBaseUrl}/?demo`);
+    });
+
+    it("does not ask a returning visitor for a time zone", async () => {
+      const { location } = await openDemo(
+        "abodeo_visitor=abcdefgh",
+        true,
+        "/demo",
+      );
+      expect(location).toBe(`${testBaseUrl}/dashboard`);
     });
 
     it("leaves the calendar alone when there is no seed to reset to", async () => {
@@ -187,7 +233,7 @@ describe("respondWithDemoSignIn", () => {
       const { auth } = createTestAuth();
       const resets: string[] = [];
       await respondWithDemoSignIn(
-        new Request(`${testBaseUrl}/demo`),
+        new Request(`${testBaseUrl}/demo?zone=UTC`),
         auth,
         {},
         async (userId) => resets.push(userId),

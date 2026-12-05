@@ -151,8 +151,8 @@ export function openNeonAccountRuntime(config: AccountConfig): AccountRuntime {
     handleAuthRequest: (request) => auth.handler(request),
     handleDemoRequest: (request) =>
       // The calendar is put back afterwards, when the welcome screen asks.
-      respondWithDemoSignIn(request, auth, signIn, (userId) =>
-        seed.reset(userId),
+      respondWithDemoSignIn(request, auth, signIn, (userId, timeZone) =>
+        seed.reset(userId, timeZone),
       ),
     readSessionUserId: async (headers) =>
       (await auth.api.getSession({ headers }))?.user.id,
