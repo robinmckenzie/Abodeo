@@ -16,11 +16,10 @@
 // through Google: where another would be, it is told appointments are
 // unavailable.
 import {
-  accountStoreTimeout,
   respondWithError,
   respondWithJson,
-  withTimeout,
-} from "../account/account-profile.server";
+} from "../server/json-response.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import { isProjectId } from "../projects/projects-api";
 import { readRequestAccount } from "../projects/request-account.server";
 import {

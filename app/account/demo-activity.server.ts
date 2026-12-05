@@ -14,14 +14,12 @@ import type {
   DemoActivityEvent,
   DemoActivityResponse,
 } from "./demo-activity";
+import { readErrorCode, type Queryable } from "../server/database.server";
 import {
-  accountStoreTimeout,
-  readErrorCode,
   respondWithError,
   respondWithJson,
-  withTimeout,
-  type Queryable,
-} from "./account-profile.server";
+} from "../server/json-response.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 
 // The signed-in account's email, from a request's headers, or undefined when
 // there is none.

@@ -7,11 +7,8 @@
 // its cookie (see calendar-token.server.ts). The token is never logged.
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
 
-import {
-  accountStoreTimeout,
-  readErrorCode,
-  withTimeout,
-} from "../account/account-profile.server";
+import { readErrorCode, type Queryable } from "../server/database.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import type { CalendarGoogle } from "./calendar-grant.server";
 import {
   createCalendarTokenCookie,
@@ -36,14 +33,6 @@ export type DemoCalendarAccess = {
   store: DemoCalendarAccessStore;
   // Whether the request is Robin's in the demo account, who may store access.
   canManage(headers: Headers, userId: string): Promise<boolean>;
-};
-
-// The part of a Postgres pool that the store uses.
-type Queryable = {
-  query(
-    text: string,
-    values: unknown[],
-  ): Promise<{ rows: Record<string, unknown>[] }>;
 };
 
 export function createDemoCalendarAccessStore(

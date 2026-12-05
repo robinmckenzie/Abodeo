@@ -6,13 +6,10 @@
 // for, and a request naming another is refused without changing anything.
 // A task's photos (AD #67 Add Photos To Tasks) have routes of their own for
 // listing, adding, counting and removing, all under the task's project.
-import {
-  accountStoreTimeout,
-  readErrorCode,
-  respondWithJson,
-  withTimeout,
-  type ReadSessionUserId,
-} from "../account/account-profile.server";
+import type { ReadSessionUserId } from "../account/account-auth.server";
+import { readErrorCode } from "../server/database.server";
+import { respondWithJson } from "../server/json-response.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import type { ImageStore } from "./image-store.server";
 import { validateImage } from "./image-validation";
 import {

@@ -2,7 +2,7 @@
 // in the demo account's Abodeo calendar in Google, which Abodeo keeps no copy
 // of, so saving the seed copies them out and a new visitor's reset puts them
 // back, using the demo account's stored access (no browser, no Google page).
-import { accountStoreTimeout } from "../account/account-profile.server";
+import { accountStoreTimeout } from "../server/timeout.server";
 import { appointmentProjectProperty } from "./appointments-api";
 import {
   insertAbodeoEvent,

@@ -11,7 +11,7 @@ import {
   type DemoActivityStore,
 } from "./demo-activity.server";
 import type { DemoActivityEvent } from "./demo-activity";
-import type { Queryable } from "./account-profile.server";
+import type { Queryable } from "../server/database.server";
 
 const robin = "robin@example.com";
 

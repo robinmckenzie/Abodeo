@@ -13,11 +13,10 @@
 // removed without Google. As for the appointments endpoints, the token comes
 // from its cookie, or the demo account's stored access, and is never logged.
 import {
-  accountStoreTimeout,
   respondWithError,
   respondWithJson,
-  withTimeout,
-} from "../account/account-profile.server";
+} from "../server/json-response.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import { isProjectId } from "../projects/projects-api";
 import { readRequestAccount } from "../projects/request-account.server";
 import { appointmentProjectProperty } from "./appointments-api";

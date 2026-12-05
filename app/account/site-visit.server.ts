@@ -13,12 +13,9 @@ import {
   type DemoEventStore,
 } from "./demo-event.server";
 import { clearDemoEntryCookie, readDemoEntry } from "./demo-sign-in.server";
-import {
-  accountStoreTimeout,
-  readErrorCode,
-  respondWithError,
-  withTimeout,
-} from "./account-profile.server";
+import { readErrorCode } from "../server/database.server";
+import { respondWithError } from "../server/json-response.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import { readLabel } from "./usage-label.server";
 import { readVisitorWord } from "./visitor-word.server";
 import {

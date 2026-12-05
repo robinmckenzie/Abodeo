@@ -17,6 +17,12 @@ import {
 import { readLabel } from "./usage-label.server";
 import { readVisitorWord } from "./visitor-word.server";
 
+// The signed-in account's id, from a request's headers, or undefined when
+// there is none.
+export type ReadSessionUserId = (
+  headers: Headers,
+) => Promise<string | undefined>;
+
 // The only Better Auth endpoints served. Requests for any other path are
 // refused before they reach Better Auth, which also covers endpoints a later
 // version might add.
