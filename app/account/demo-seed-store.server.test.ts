@@ -264,6 +264,40 @@ describe("createDemoSeedStore", () => {
         { id: "p2", data: { name: "Bread" } },
       ]);
     });
+
+    // AD #198 Demo Due Dates In The Visitor's Day.
+    it("resets a seed saved in UTC, as before AD #198, in the visitor's time zone", async () => {
+      const { database, projectRows, insertedProjects } =
+        createFakeSeedDatabase();
+      projectRows[0].data = { name: "Fair", dueDate: "2026-11-21" };
+      await createDemoSeedStore(database, tuesday).save("demo-user", [], "UTC");
+      // Saturday 20:00 UTC: Sunday morning in Auckland, so Saturday has gone.
+      const aucklandSunday = () => Date.parse("2026-12-05T20:00:00Z");
+      await createDemoSeedStore(database, aucklandSunday).reset(
+        "demo-user",
+        "Pacific/Auckland",
+      );
+      expect(insertedProjects()[0]).toEqual({
+        id: "p1",
+        data: { name: "Fair", dueDate: "2026-12-12" },
+      });
+    });
+
+    it("saves a due date of the saver's today west of UTC, though UTC's yesterday", async () => {
+      const { database, projectRows, readSeed } = createFakeSeedDatabase();
+      projectRows[0].data = { dueDate: "2026-12-05" };
+      // Sunday 04:00 UTC: Saturday evening in Los Angeles.
+      const losAngelesSaturday = () => Date.parse("2026-12-06T04:00:00Z");
+      await createDemoSeedStore(database, losAngelesSaturday).save(
+        "demo-user",
+        [],
+        "America/Los_Angeles",
+      );
+      expect(JSON.parse(readSeed()!.projects)[0].dueRule).toEqual({
+        weekday: 6,
+        nth: 1,
+      });
+    });
   });
 
   describe("reset", () => {
