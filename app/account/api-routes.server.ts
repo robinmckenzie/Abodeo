@@ -45,10 +45,8 @@ import {
 } from "./account-api";
 import type { AccountRuntime } from "./account-handler.server";
 import { handleActivityRequest } from "./account-history.server";
-import {
-  handleProfileRequest,
-  respondWithError,
-} from "./account-profile.server";
+import { handleProfileRequest } from "./account-profile.server";
+import { respondWithError } from "../server/json-response.server";
 import {
   handleDemoActivityAccessRequest,
   handleDemoActivityRequest,

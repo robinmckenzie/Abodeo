@@ -11,19 +11,6 @@ import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import { normalisePreferredName } from "./account-api";
 import type { ReadSessionUserId } from "./account-auth.server";
 
-// Moved to app/server/ and app/account/account-auth.server.ts (AD #192).
-// Re-exported only until every importer is pointed at the new modules in
-// the ticket's stage 3.
-export type { ReadSessionUserId } from "./account-auth.server";
-export type { Queryable } from "../server/database.server";
-export { readErrorCode } from "../server/database.server";
-export {
-  accountResponseHeaders,
-  respondWithError,
-  respondWithJson,
-} from "../server/json-response.server";
-export { accountStoreTimeout, withTimeout } from "../server/timeout.server";
-
 // Reads and changes preferred names, keyed by account.
 export type ProfileStore = {
   read(userId: string): Promise<string | null>;

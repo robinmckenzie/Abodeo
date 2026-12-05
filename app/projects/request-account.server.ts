@@ -1,8 +1,8 @@
 // Who a projects or images request is for, shared by both handlers: the
 // account comes only from the sign-in session. The page also names the
 // account it is working for, and a request naming another is refused.
-import type { ReadSessionUserId } from "../account/account-profile.server";
-import { withTimeout } from "../account/account-profile.server";
+import type { ReadSessionUserId } from "../account/account-auth.server";
+import { withTimeout } from "../server/timeout.server";
 import { accountHeader } from "./projects-api";
 
 export type RequestAccount =

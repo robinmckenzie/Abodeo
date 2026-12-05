@@ -4,7 +4,7 @@
 // only the handler decides, from the sign-in. Changes lock the row until they
 // are done, so that two devices changing the list, or a project being
 // assigned as someone is removed, take turns.
-import type { Queryable } from "../account/account-profile.server";
+import type { Queryable } from "../server/database.server";
 import {
   addPerson,
   countAssignedProjects,

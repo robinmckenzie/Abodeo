@@ -2,6 +2,8 @@
 // account's Abodeo calendar, in the calendar_link table of
 // db/account-tables.sql, and the Google account ID that sign-in saved.
 // Nothing from Google's tokens is ever passed here.
+import type { Queryable } from "../server/database.server";
+
 export type CalendarStore = {
   // The Google account ID saved at sign-in, or undefined if there is none.
   readGoogleAccountId(userId: string): Promise<string | undefined>;
@@ -16,14 +18,6 @@ export type CalendarStore = {
     deletedId: string,
     calendarId: string,
   ): Promise<boolean>;
-};
-
-// The part of a Postgres pool that the store uses.
-type Queryable = {
-  query(
-    text: string,
-    values: unknown[],
-  ): Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>;
 };
 
 export function createCalendarStore(database: Queryable): CalendarStore {

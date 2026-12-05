@@ -6,12 +6,9 @@
 import { demoEventKinds, type DemoEventKind } from "./account-api";
 import { describeDemoEvent, describeDemoStep } from "./demo-activity";
 import type { HistoryDatabase } from "./account-history.server";
-import {
-  accountStoreTimeout,
-  readErrorCode,
-  respondWithError,
-  withTimeout,
-} from "./account-profile.server";
+import { readErrorCode } from "../server/database.server";
+import { respondWithError } from "../server/json-response.server";
+import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import { readVisitPlace } from "./site-visit.server";
 import { readLabel } from "./usage-label.server";
 import { readVisitorWord } from "./visitor-word.server";

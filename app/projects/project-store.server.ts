@@ -4,7 +4,7 @@
 // the sign-in. Each row holds a project's saved form, as the browser keeps
 // it, so the same rules apply: a project this version cannot read is never
 // overwritten or removed.
-import type { Queryable } from "../account/account-profile.server";
+import type { Queryable } from "../server/database.server";
 import {
   findUnassignChanges,
   isKnownAssignee,
