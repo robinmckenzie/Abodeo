@@ -22,13 +22,6 @@ const localAccountVariables = [
 
 export default defineConfig({
   plugins: [reactRouter(), loadLocalAccountSettings()],
-  // A preview's commit, shown in a corner so that Robin can tell which build
-  // a phone has loaded. Vercel sets it when building; it is empty elsewhere.
-  define: {
-    __PREVIEW_COMMIT__: JSON.stringify(
-      (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7),
-    ),
-  },
   resolve: {
     tsconfigPaths: true,
   },

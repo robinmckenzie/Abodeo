@@ -16,9 +16,6 @@ import { hasProjectsScript } from "./projects/project-storage";
 import { sizeTuningScript } from "./size-sliders";
 import "./app.css";
 
-// Set by vite.config.ts: the preview's commit, or empty.
-declare const __PREVIEW_COMMIT__: string;
-
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     // appearanceScript and hasProjectsScript mark this element before the app
@@ -42,11 +39,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
-        {__PREVIEW_COMMIT__ && (
-          <div className="preview-commit" aria-hidden="true">
-            {__PREVIEW_COMMIT__}
-          </div>
-        )}
         <ScrollRestoration />
         <Scripts />
       </body>
