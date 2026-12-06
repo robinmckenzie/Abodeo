@@ -8,7 +8,6 @@ import {
 } from "react-router";
 
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import type { Route } from "./+types/root";
 import { useSiteVisit } from "./account/use-site-visit";
 import { useUsageLabel } from "./account/use-usage-label";
@@ -25,16 +24,11 @@ declare const __PREVIEW_COMMIT__: string;
 // floating window, for checking AD #176 on an iPhone.
 function PreviewReadout() {
   const [text, setText] = useState("");
-  // A modal dialog, such as the project's window, is drawn above everything
-  // else, so the readout goes inside the topmost one that is open.
-  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   useEffect(() => {
     const timer = window.setInterval(() => {
       const viewport = window.visualViewport;
       const scroller = document.querySelector<HTMLElement>(".project-window");
       const box = document.activeElement;
-      const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
-      setDialog(dialogs[dialogs.length - 1] ?? null);
       const round = (value: number | undefined) =>
         value === undefined ? "-" : Math.round(value);
       setText(
@@ -52,13 +46,7 @@ function PreviewReadout() {
     }, 250);
     return () => window.clearInterval(timer);
   }, []);
-  const readout = (
-    <div className="preview-commit" aria-hidden="true">
-      {__PREVIEW_COMMIT__}
-      {text && <div>{text}</div>}
-    </div>
-  );
-  return dialog ? createPortal(readout, dialog) : readout;
+  return text ? <div>{text}</div> : null;
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -85,7 +73,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body>
         {children}
         {__PREVIEW_COMMIT__ && (
-<PreviewReadout />
+          <div className="preview-commit" aria-hidden="true">
+            {__PREVIEW_COMMIT__}
+            <PreviewReadout />
+          </div>
         )}
         <ScrollRestoration />
         <Scripts />
