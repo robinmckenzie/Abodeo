@@ -605,7 +605,12 @@ export function TaskList({
                         focusAfterRenderRef.current = titleSelector(task.id);
                         finishEdit(event.key === "Enter");
                       }}
-                      onBlur={() => finishEdit(true)}
+                      onBlur={() => {
+                        // Not when another title's edit has taken over.
+                        if (editingRef.current?.id === task.id) {
+                          void finishEdit(true);
+                        }
+                      }}
                     />
                   </span>
                 ) : (
@@ -614,8 +619,16 @@ export function TaskList({
                     className="task-title"
                     data-task-title={task.id}
                     aria-label={`Edit ${task.title}`}
+                    // While another title is edited, its box keeps focus
+                    // until this one's takes over. On a phone, the keyboard
+                    // would otherwise drop for a moment, and the window
+                    // would bounce as it grew and shrank again.
+                    onMouseDown={(event) => {
+                      if (editingRef.current) event.preventDefault();
+                    }}
                     onClick={(event) => {
                       caretRef.current = findClickedCharacter(event);
+                      if (editingRef.current) void finishEdit(true);
                       startEdit(task);
                     }}
                     onKeyDown={(event) => {
