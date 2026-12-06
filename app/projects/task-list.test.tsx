@@ -302,3 +302,37 @@ describe("A task's handle, by touch", () => {
     expect(rows()[0].style.transform).toBe("");
   });
 });
+
+describe("moving from one task's title to another (AD #176)", () => {
+  afterEach(cleanup);
+
+  it("keeps focus in the edited title until the next one's box takes it, and saves the first", async () => {
+    renderList();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Paint shed" }));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Title of task Paint shed" }),
+      { target: { value: "Paint shed red" } },
+    );
+    const next = screen.getByRole("button", { name: "Edit Mend fence" });
+    // A cancelled press keeps focus in the box, so a phone's keyboard stays.
+    expect(fireEvent.mouseDown(next)).toBe(false);
+    await act(async () => {
+      fireEvent.click(next);
+    });
+    expect(
+      screen.getByRole("button", { name: "Edit Paint shed red" }),
+    ).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Title of task Mend fence" }),
+    );
+  });
+
+  it("does not cancel a press on a title when none is edited", () => {
+    renderList();
+    expect(
+      fireEvent.mouseDown(
+        screen.getByRole("button", { name: "Edit Paint shed" }),
+      ),
+    ).toBe(true);
+  });
+});
