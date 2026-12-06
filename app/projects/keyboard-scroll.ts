@@ -46,7 +46,11 @@ function releaseRoom(scroller: HTMLElement) {
 // On a phone the on-screen keyboard can cover a task's title as it is
 // edited, as Safari does not scroll the project's floating window to show it.
 // Whenever the visible part of the screen changes size, what the list is in
-// scrolls until the box is above the keyboard. Returns a function that stops.
+// scrolls until the box is above the keyboard. The window may not have
+// finished shrinking yet, which stops a scroll short, so it tries again each
+// frame for a while. Returns a function that stops.
+const keepFrames = 40;
+
 export function keepAboveKeyboard(box: HTMLElement, list: HTMLElement) {
   const viewport = window.visualViewport;
   if (!viewport || !matchMedia("(pointer: coarse)").matches) return () => {};
@@ -55,14 +59,18 @@ export function keepAboveKeyboard(box: HTMLElement, list: HTMLElement) {
   let frame = 0;
   const keep = () => {
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
+    let framesLeft = keepFrames;
+    const tryScroll = () => {
       if (document.activeElement !== box) return;
       const step = calculateKeyboardScroll(
         box.getBoundingClientRect().bottom,
         viewport.offsetTop + viewport.height,
       );
       if (step > 0) scroller.scrollTop += step;
-    });
+      framesLeft -= 1;
+      if (framesLeft > 0) frame = requestAnimationFrame(tryScroll);
+    };
+    frame = requestAnimationFrame(tryScroll);
   };
   keep();
   viewport.addEventListener("resize", keep);
