@@ -52,10 +52,41 @@ function PreviewReadout() {
     }, 250);
     return () => window.clearInterval(timer);
   }, []);
+  // The last few scrolls and resizes, newest first: w the page, d a dialog,
+  // r the visible screen's height, f a box gaining focus.
+  const [log, setLog] = useState<string[]>([]);
+  useEffect(() => {
+    const add = (entry: string) =>
+      setLog((entries) =>
+        entries[0] === entry ? entries : [entry, ...entries].slice(0, 14),
+      );
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (target === document) {
+        add(`w${Math.round(document.scrollingElement?.scrollTop ?? 0)}`);
+      } else if (target instanceof HTMLDialogElement) {
+        add(`d${Math.round(target.scrollTop)}`);
+      }
+    };
+    const onResize = () =>
+      add(`r${Math.round(window.visualViewport?.height ?? 0)}`);
+    const onFocus = (event: FocusEvent) => {
+      if (event.target instanceof HTMLTextAreaElement) add("f");
+    };
+    document.addEventListener("scroll", onScroll, true);
+    window.visualViewport?.addEventListener("resize", onResize);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("scroll", onScroll, true);
+      window.visualViewport?.removeEventListener("resize", onResize);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, []);
   const readout = (
     <div className="preview-commit" aria-hidden="true">
       {__PREVIEW_COMMIT__}
       {text && <div>{text}</div>}
+      {log.length > 0 && <div>{log.join(" ")}</div>}
     </div>
   );
   return dialog ? createPortal(readout, dialog) : readout;
