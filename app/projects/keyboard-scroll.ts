@@ -11,22 +11,30 @@ export function calculateKeyboardScroll(boxBottom: number, visibleBottom: number
 
 // On a phone the on-screen keyboard can cover a task's title as it is
 // edited, as Safari does not scroll the project's floating window to show it.
-// Scrolls what the list is in until the box is above the keyboard, whenever
-// the visible part of the screen changes size. Returns a function that stops.
+// Whenever the visible part of the screen changes size, what the list is in
+// gets room below its content as tall as the keyboard, so that even the last
+// task can rise above it, and scrolls until the box is above the keyboard.
+// Returns a function that stops and takes the room away.
 export function keepAboveKeyboard(box: HTMLElement, list: HTMLElement) {
   const viewport = window.visualViewport;
   if (!viewport) return () => {};
+  const { scroller } = findDragScroller(list);
+  const paddingBefore = scroller.style.paddingBottom;
+  const paddingAtRest = parseFloat(getComputedStyle(scroller).paddingBottom);
   let frame = 0;
   const keep = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       if (document.activeElement !== box) return;
       const visibleBottom = viewport.offsetTop + viewport.height;
+      const keyboard = Math.max(0, window.innerHeight - visibleBottom);
+      scroller.style.paddingBottom =
+        keyboard > 0 ? `${paddingAtRest + keyboard}px` : paddingBefore;
       const step = calculateKeyboardScroll(
         box.getBoundingClientRect().bottom,
         visibleBottom,
       );
-      if (step > 0) findDragScroller(list).scroller.scrollTop += step;
+      if (step > 0) scroller.scrollTop += step;
     });
   };
   keep();
@@ -34,5 +42,6 @@ export function keepAboveKeyboard(box: HTMLElement, list: HTMLElement) {
   return () => {
     cancelAnimationFrame(frame);
     viewport.removeEventListener("resize", keep);
+    scroller.style.paddingBottom = paddingBefore;
   };
 }
