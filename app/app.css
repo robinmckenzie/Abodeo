@@ -3779,7 +3779,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   color: var(--muted);
 }
 
-/* A preview's commit, in the top right corner (see vite.config.ts). */
+/* A preview's commit, in the top right corner (see vite.config.ts). Preview only. */
 .preview-commit {
   position: fixed;
   top: 2px;
