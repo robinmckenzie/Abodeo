@@ -10,10 +10,10 @@ export function calculateKeyboardScroll(boxBottom: number, visibleBottom: number
 }
 
 // Room added below what scrolls while a title is edited, so that even the
-// last task can rise above the keyboard: half the window's height
-// before the keyboard opens, about an iPhone's keyboard. It stays while
+// last task can rise above the keyboard: a sixth of the window's height
+// before the keyboard opens. It stays while
 // moving from one title to another, and goes soon after the last edit ends.
-const roomShare = 0.5;
+const roomShare = 1 / 6;
 const releaseDelay = 600;
 const rooms = new WeakMap<
   HTMLElement,
