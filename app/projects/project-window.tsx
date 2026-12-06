@@ -19,7 +19,11 @@ export function ProjectWindow({
     const dialog = dialogRef.current;
     dialog?.showModal();
     raiseFloatingMessages();
-    return () => dialog?.close();
+    const unlockPage = lockPageOnTouch();
+    return () => {
+      dialog?.close();
+      unlockPage();
+    };
   }, []);
 
   return (
@@ -36,4 +40,28 @@ export function ProjectWindow({
       {children}
     </dialog>
   );
+}
+
+// On a touch screen, the page behind the window is held where it is while
+// the window is open. Otherwise Safari scrolls it a little each time a box in
+// the window gains focus, until it can go no further, and the window bounces.
+// Returns a function that lets the page go, back where it was.
+function lockPageOnTouch() {
+  if (!matchMedia("(pointer: coarse)").matches) return () => {};
+  const body = document.body;
+  const scrollY = window.scrollY;
+  const before = {
+    position: body.style.position,
+    top: body.style.top,
+    width: body.style.width,
+  };
+  body.style.position = "fixed";
+  body.style.top = `-${scrollY}px`;
+  body.style.width = "100%";
+  return () => {
+    body.style.position = before.position;
+    body.style.top = before.top;
+    body.style.width = before.width;
+    window.scrollTo(0, scrollY);
+  };
 }
