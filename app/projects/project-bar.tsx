@@ -8,6 +8,7 @@ import { calculateBarScrollEnd, calculateBarTopLimit } from "./bar-scroll";
 import { describeDueDate } from "./due-date";
 import { DueDateIcon } from "./due-date-icon";
 import { findAssigneeName, findSubtitle, type Person } from "./people";
+import { PersonCircle } from "./person-circle";
 import type { Project } from "./projects";
 import { describeTaskCount } from "./tasks";
 
@@ -95,10 +96,17 @@ export function ProjectBar({
       >
         <span className="project-bar-side">
           <span className="project-bar-assignee">
-            {assigneeName}
-            {assigneeJobTitle && (
-              <span className="project-bar-job-title">{assigneeJobTitle}</span>
+            {people && (
+              <PersonCircle people={people} id={project.assignee} isSmall />
             )}
+            <span className="project-bar-name">
+              {assigneeName}
+              {assigneeJobTitle && (
+                <span className="project-bar-job-title">
+                  {assigneeJobTitle}
+                </span>
+              )}
+            </span>
           </span>
           {project.dueDate && <DueDateIcon dueDate={project.dueDate} />}
         </span>

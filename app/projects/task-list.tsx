@@ -7,7 +7,8 @@
 // once it has some, their count and the newest's thumbnail.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
-import { calculateDragScroll } from "./drag-scroll";
+import { scrollForDrag } from "./drag-scroll";
+import { keepAboveKeyboard } from "./keyboard-scroll";
 import type { TaskImageSummary } from "./images-api";
 import type { Person } from "./people";
 import type { AddPerson } from "./project-form";
@@ -30,6 +31,7 @@ import {
   type Task,
 } from "./tasks";
 import type { TaskDrafts } from "./task-drafts";
+import { useTouchDrag } from "./use-touch-drag";
 
 export type TaskChange = (tasks: Task[]) => Task[];
 
@@ -131,6 +133,11 @@ export function TaskList({
     null,
   );
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  // The task being carried by a finger, instead.
+  const [carriedId, setCarriedId] = useState<string | null>(null);
+  // The row of a carried task that has just been let go, until it slides from
+  // there to its new place.
+  const droppedRowRef = useRef<HTMLElement | null>(null);
   // Where a dragged task would go: before the task at this index, or at the
   // end.
   const [dropIndex, setDropIndex] = useState<number | null>(null);
@@ -225,6 +232,9 @@ export function TaskList({
         return { row, top, shift: top - row.offsetTop + findShift(row) };
       })
       .filter(({ shift }) => shift !== 0);
+    const droppedRow = droppedRowRef.current;
+    droppedRowRef.current = null;
+    if (droppedRow) droppedRow.style.transform = "";
     const slide = (
       row: HTMLElement,
       shift: number,
@@ -254,8 +264,12 @@ export function TaskList({
       wave.forEach(({ row, shift }, turn) => slide(row, shift, turn * stagger));
     }
     const moved = slides.find(({ row }) => row.dataset.taskId === movedId);
-    // Lifted above the others, which it waits on top of and then crosses.
-    if (moved) slide(moved.row, moved.shift, places * stagger, liftedLook);
+    // Lifted above the others, which it waits on top of and then crosses. One
+    // carried by a finger is nearly there, so does not wait.
+    if (moved) {
+      const delay = moved.row === droppedRow ? 0 : places * stagger;
+      slide(moved.row, moved.shift, delay, liftedLook);
+    }
   });
 
   // A title being edited wraps, and its box grows or shrinks to fit it.
@@ -273,6 +287,37 @@ export function TaskList({
     window.addEventListener("resize", refit);
     return () => window.removeEventListener("resize", refit);
   }, [isEditing]);
+
+  // On a phone, the box for adding tasks stays above the on-screen keyboard,
+  // also as added tasks push it down.
+  const stopKeepingEntryRef = useRef<(() => void) | null>(null);
+  const stopKeepingEntry = () => {
+    stopKeepingEntryRef.current?.();
+    stopKeepingEntryRef.current = null;
+  };
+  const keepEntryAboveKeyboard = () => {
+    stopKeepingEntry();
+    // Found through its section, as there is no list without tasks.
+    const entry = entryRef.current;
+    const section = entry?.parentElement;
+    if (entry && section) {
+      stopKeepingEntryRef.current = keepAboveKeyboard(entry, section);
+    }
+  };
+  useEffect(() => {
+    if (document.activeElement === entryRef.current) keepEntryAboveKeyboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as tasks are added
+  }, [tasks.length]);
+  useEffect(() => stopKeepingEntry, []);
+
+  // On a phone, the title being edited stays above the on-screen keyboard.
+  useEffect(() => {
+    const box = titleInputRef.current;
+    const list = listRef.current;
+    if (!editing || !box || !list) return;
+    return keepAboveKeyboard(box, list);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per task edited
+  }, [editing?.id]);
 
   const changeText = (value: string) => {
     setText(value);
@@ -293,7 +338,8 @@ export function TaskList({
     drafts.clearText(projectId);
   };
 
-  // The list scrolls to show the tasks added at its end.
+  // The list scrolls to show the tasks added at its end. Where it does not
+  // scroll by itself, the box for adding tasks, below it, is kept in view.
   const isShowingAddedRef = useRef(false);
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -395,8 +441,9 @@ export function TaskList({
     );
   };
 
-  // While a task is dragged, scroll the list when the pointer is near its
-  // edge or beyond it, which the browser would only do a few pixels from it.
+  // While a task is dragged, scroll when the pointer is near the list's edge
+  // or beyond it, which the browser would only do a few pixels from it. On a
+  // phone, it is the window's edge, and the window scrolls.
   useEffect(() => {
     if (!draggedId) return;
     let pointerY: number | null = null;
@@ -406,10 +453,7 @@ export function TaskList({
     };
     const scroll = () => {
       const list = listRef.current;
-      if (list && pointerY !== null) {
-        const { top, bottom } = list.getBoundingClientRect();
-        list.scrollTop += calculateDragScroll(pointerY, top, bottom);
-      }
+      if (list && pointerY !== null) scrollForDrag(list, pointerY);
       frame = requestAnimationFrame(scroll);
     };
     window.addEventListener("dragover", trackPointer);
@@ -439,6 +483,29 @@ export function TaskList({
     }
     endDrag();
   };
+
+  const getTouchDragProps = useTouchDrag({
+    onStart: (id) => {
+      void finishEdit(true);
+      setCarriedId(id);
+    },
+    onPlace: (to, from) =>
+      setDropIndex(to === from ? null : to > from ? to + 1 : to),
+    onEnd: () => {
+      setCarriedId(null);
+      setDropIndex(null);
+    },
+    onDrop: async (id, to, row) => {
+      movedIdRef.current = id;
+      droppedRowRef.current = row;
+      await save((current) => moveTask(current, id, to));
+      // Unless it already slid to its new place.
+      if (droppedRowRef.current === row) {
+        droppedRowRef.current = null;
+        row.style.transform = "";
+      }
+    },
+  });
 
   return (
     <section
@@ -470,6 +537,7 @@ export function TaskList({
             const classes = ["task"];
             if (task.isDone) classes.push("is-done");
             if (task.id === draggedId) classes.push("is-dragged");
+            if (task.id === carriedId) classes.push("is-carried");
             if (dropIndex === index) classes.push("drops-before");
             if (dropIndex === tasks.length && index === tasks.length - 1) {
               classes.push("drops-after");
@@ -516,6 +584,7 @@ export function TaskList({
                     setDraggedId(task.id);
                   }}
                   onDragEnd={endDrag}
+                  {...getTouchDragProps(task.id)}
                 >
                   <DragHandleIcon />
                 </span>
@@ -558,7 +627,12 @@ export function TaskList({
                         focusAfterRenderRef.current = titleSelector(task.id);
                         finishEdit(event.key === "Enter");
                       }}
-                      onBlur={() => finishEdit(true)}
+                      onBlur={() => {
+                        // Not when another title's edit has taken over.
+                        if (editingRef.current?.id === task.id) {
+                          void finishEdit(true);
+                        }
+                      }}
                     />
                   </span>
                 ) : (
@@ -567,8 +641,16 @@ export function TaskList({
                     className="task-title"
                     data-task-title={task.id}
                     aria-label={`Edit ${task.title}`}
+                    // While another title is edited, its box keeps focus
+                    // until this one's takes over. On a phone, the keyboard
+                    // would otherwise drop for a moment, and the window
+                    // would bounce as it grew and shrank again.
+                    onMouseDown={(event) => {
+                      if (editingRef.current) event.preventDefault();
+                    }}
                     onClick={(event) => {
                       caretRef.current = findClickedCharacter(event);
+                      if (editingRef.current) void finishEdit(true);
                       startEdit(task);
                     }}
                     onKeyDown={(event) => {
@@ -622,7 +704,7 @@ export function TaskList({
                   {photos && (
                     <button
                       type="button"
-                      className="icon-button"
+                      className="icon-button task-add-photos"
                       aria-label={`Add photos to ${task.title}`}
                       title="Add photos"
                       onClick={() => {
@@ -702,6 +784,8 @@ export function TaskList({
         aria-label="Add tasks, one per line"
         aria-describedby={failure ? `${id}-failure` : undefined}
         onChange={(event) => changeText(event.target.value)}
+        onFocus={keepEntryAboveKeyboard}
+        onBlur={stopKeepingEntry}
         onKeyDown={(event) => {
           if (event.key !== "Enter" || event.shiftKey) return;
           if (event.nativeEvent.isComposing) return;
@@ -773,7 +857,7 @@ function TaskButton({
   return (
     <button
       type="button"
-      className="icon-button"
+      className={`icon-button ${isDelete ? "task-delete" : "task-move"}`}
       aria-label={label}
       aria-disabled={isDisabled || undefined}
       data-task-button={focusKey}

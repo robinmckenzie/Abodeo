@@ -1,5 +1,6 @@
 // A task list's photo controls and the end of a deleted task's Undo (AD #67
-// Add Photos To Tasks). Its other behaviour is tested through the dashboard.
+// Add Photos To Tasks), and moving a task by its handle with a finger (AD #176
+// Task Rows On Phones). Its other behaviour is tested through the dashboard.
 import { StrictMode } from "react";
 import {
   act,
@@ -222,5 +223,116 @@ describe("a task's photo controls (AD #67)", () => {
       />,
     );
     expect(row.classList.contains("is-file-drop-target")).toBe(false);
+  });
+});
+
+describe("A task's handle, by touch", () => {
+  afterEach(cleanup);
+
+  const titles = () =>
+    [...document.querySelectorAll(".task-title")].map((e) => e.textContent);
+  const rows = () => [...document.querySelectorAll<HTMLElement>(".task")];
+  const frame = () =>
+    act(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+
+  // Gives the rows a place in the window, 40 high, as jsdom has no layout.
+  const placeRows = () =>
+    rows().forEach((row, index) => {
+      row.getBoundingClientRect = () => {
+        const shift = Number(/-?[\d.]+/.exec(row.style.transform)?.[0] ?? 0);
+        const top = index * 40 + shift;
+        return { top, bottom: top + 40 } as DOMRect;
+      };
+    });
+
+  const touch = { pointerType: "touch", pointerId: 1 };
+  const carryFirstTo = async (clientY: number) => {
+    placeRows();
+    const handle = rows()[0].querySelector(".task-drag")!;
+    fireEvent.pointerDown(handle, { ...touch, clientY: 20 });
+    expect(rows()[0].classList.contains("is-carried")).toBe(true);
+    fireEvent.pointerMove(handle, { ...touch, clientY });
+    await frame();
+    await frame();
+    return handle;
+  };
+
+  it("picks the task up at once and moves it where it is let go", async () => {
+    renderList();
+    const handle = await carryFirstTo(75);
+    expect(rows()[0].style.transform).toBe("translateY(40px)");
+    expect(rows()[1].classList.contains("drops-after")).toBe(true);
+    await act(async () => {
+      fireEvent.pointerUp(handle, { ...touch, clientY: 75 });
+    });
+    expect(titles()).toEqual(["Mend fence", "Paint shed"]);
+    expect(rows().map((row) => row.style.transform)).toEqual(["", ""]);
+    expect(document.querySelector(".is-carried")).toBeNull();
+  });
+
+  it("moves the task to where a quick flick ends", async () => {
+    renderList();
+    placeRows();
+    const handle = rows()[0].querySelector(".task-drag")!;
+    await act(async () => {
+      fireEvent.pointerDown(handle, { ...touch, clientY: 20 });
+      fireEvent.pointerMove(handle, { ...touch, clientY: 75 });
+      fireEvent.pointerUp(handle, { ...touch, clientY: 75 });
+    });
+    expect(titles()).toEqual(["Mend fence", "Paint shed"]);
+  });
+
+  it("leaves the task where it was when the touch is cancelled", async () => {
+    renderList();
+    const handle = await carryFirstTo(75);
+    fireEvent.pointerCancel(handle, touch);
+    expect(titles()).toEqual(["Paint shed", "Mend fence"]);
+    expect(rows()[0].style.transform).toBe("");
+  });
+
+  it("puts the task back when the move cannot be saved", async () => {
+    renderList({ failSaves: true });
+    const handle = await carryFirstTo(75);
+    await act(async () => {
+      fireEvent.pointerUp(handle, { ...touch, clientY: 75 });
+    });
+    expect(titles()).toEqual(["Paint shed", "Mend fence"]);
+    expect(rows()[0].style.transform).toBe("");
+  });
+});
+
+describe("moving from one task's title to another (AD #176)", () => {
+  afterEach(cleanup);
+
+  it("keeps focus in the edited title until the next one's box takes it, and saves the first", async () => {
+    renderList();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Paint shed" }));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Title of task Paint shed" }),
+      { target: { value: "Paint shed red" } },
+    );
+    const next = screen.getByRole("button", { name: "Edit Mend fence" });
+    // A cancelled press keeps focus in the box, so a phone's keyboard stays.
+    expect(fireEvent.mouseDown(next)).toBe(false);
+    await act(async () => {
+      fireEvent.click(next);
+    });
+    expect(
+      screen.getByRole("button", { name: "Edit Paint shed red" }),
+    ).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Title of task Mend fence" }),
+    );
+  });
+
+  it("does not cancel a press on a title when none is edited", () => {
+    renderList();
+    expect(
+      fireEvent.mouseDown(
+        screen.getByRole("button", { name: "Edit Paint shed" }),
+      ),
+    ).toBe(true);
   });
 });
