@@ -8,6 +8,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { scrollForDrag } from "./drag-scroll";
+import { keepAboveKeyboard } from "./keyboard-scroll";
 import type { TaskImageSummary } from "./images-api";
 import type { Person } from "./people";
 import type { AddPerson } from "./project-form";
@@ -286,6 +287,15 @@ export function TaskList({
     window.addEventListener("resize", refit);
     return () => window.removeEventListener("resize", refit);
   }, [isEditing]);
+
+  // On a phone, the title being edited stays above the on-screen keyboard.
+  useEffect(() => {
+    const box = titleInputRef.current;
+    const list = listRef.current;
+    if (!editing || !box || !list) return;
+    return keepAboveKeyboard(box, list);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per task edited
+  }, [editing?.id]);
 
   const changeText = (value: string) => {
     setText(value);
