@@ -10,17 +10,20 @@ export function calculateKeyboardScroll(boxBottom: number, visibleBottom: number
 }
 
 // On a phone the on-screen keyboard can cover a task's title as it is
-// edited, as Safari does not scroll the project's floating window to show it.
+// edited, or the box for adding tasks, as Safari does not scroll the
+// project's floating window to show them.
 // Whenever the visible part of the screen changes size, what the list is in
 // scrolls until the box is above the keyboard. The window may not have
 // finished shrinking yet, which stops a scroll short, so it tries again each
 // frame for a while. Returns a function that stops.
 const keepFrames = 40;
 
-export function keepAboveKeyboard(box: HTMLElement, list: HTMLElement) {
+// within: the task list, or another part of the window that does not scroll
+// by itself.
+export function keepAboveKeyboard(box: HTMLElement, within: HTMLElement) {
   const viewport = window.visualViewport;
   if (!viewport || !window.matchMedia?.("(pointer: coarse)").matches) return () => {};
-  const { scroller } = findDragScroller(list);
+  const { scroller } = findDragScroller(within);
   let frame = 0;
   const keep = () => {
     cancelAnimationFrame(frame);
