@@ -12,8 +12,8 @@ export function calculateKeyboardScroll(boxBottom: number, visibleBottom: number
 // On a phone the on-screen keyboard can cover a task's title as it is
 // edited, as Safari does not scroll the project's floating window to show it.
 // Whenever the visible part of the screen changes size, what the list is in
-// gets room below its content as tall as the keyboard, so that even the last
-// task can rise above it, and scrolls until the box is above the keyboard.
+// scrolls until the box is above the keyboard. Where its content runs out
+// first, it gets just enough room below its content for the box to rise.
 // Returns a function that stops and takes the room away.
 export function keepAboveKeyboard(box: HTMLElement, list: HTMLElement) {
   const viewport = window.visualViewport;
@@ -21,20 +21,24 @@ export function keepAboveKeyboard(box: HTMLElement, list: HTMLElement) {
   const { scroller } = findDragScroller(list);
   const paddingBefore = scroller.style.paddingBottom;
   const paddingAtRest = parseFloat(getComputedStyle(scroller).paddingBottom);
+  let room = 0;
   let frame = 0;
   const keep = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       if (document.activeElement !== box) return;
-      const visibleBottom = viewport.offsetTop + viewport.height;
-      const keyboard = Math.max(0, window.innerHeight - visibleBottom);
-      scroller.style.paddingBottom =
-        keyboard > 0 ? `${paddingAtRest + keyboard}px` : paddingBefore;
       const step = calculateKeyboardScroll(
         box.getBoundingClientRect().bottom,
-        visibleBottom,
+        viewport.offsetTop + viewport.height,
       );
-      if (step > 0) scroller.scrollTop += step;
+      if (step <= 0) return;
+      const scrollable =
+        scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+      if (step > scrollable) {
+        room += step - scrollable;
+        scroller.style.paddingBottom = `${paddingAtRest + room}px`;
+      }
+      scroller.scrollTop += step;
     });
   };
   keep();
