@@ -7,6 +7,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import { useEffect, useState } from "react";
 import type { Route } from "./+types/root";
 import { useSiteVisit } from "./account/use-site-visit";
 import { useUsageLabel } from "./account/use-usage-label";
@@ -18,6 +19,35 @@ import "./app.css";
 
 // Set by vite.config.ts: the preview's commit, or empty.
 declare const __PREVIEW_COMMIT__: string;
+
+// Preview branch only: live measurements of the keyboard and the project's
+// floating window, for checking AD #176 on an iPhone.
+function PreviewReadout() {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const viewport = window.visualViewport;
+      const scroller = document.querySelector<HTMLElement>(".project-window");
+      const box = document.activeElement;
+      const round = (value: number | undefined) =>
+        value === undefined ? "-" : Math.round(value);
+      setText(
+        [
+          `ih ${round(window.innerHeight)}`,
+          `vv ${round(viewport?.height)}+${round(viewport?.offsetTop)}`,
+          `st ${round(scroller?.scrollTop)}`,
+          `sh ${round(scroller?.scrollHeight)}`,
+          `ch ${round(scroller?.clientHeight)}`,
+          `pb ${scroller ? scroller.style.paddingBottom || "-" : "-"}`,
+          `box ${box instanceof HTMLTextAreaElement ? round(box.getBoundingClientRect().bottom) : "-"}`,
+          `win ${round(document.scrollingElement?.scrollTop)}`,
+        ].join(" "),
+      );
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, []);
+  return text ? <div>{text}</div> : null;
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -45,6 +75,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {__PREVIEW_COMMIT__ && (
           <div className="preview-commit" aria-hidden="true">
             {__PREVIEW_COMMIT__}
+            <PreviewReadout />
           </div>
         )}
         <ScrollRestoration />
