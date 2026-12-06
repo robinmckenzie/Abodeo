@@ -47,7 +47,7 @@ export function ProjectWindow({
 // the window gains focus, until it can go no further, and the window bounces.
 // Returns a function that lets the page go, back where it was.
 function lockPageOnTouch() {
-  if (!matchMedia("(pointer: coarse)").matches) return () => {};
+  if (!window.matchMedia?.("(pointer: coarse)").matches) return () => {};
   const body = document.body;
   const scrollY = window.scrollY;
   const before = {

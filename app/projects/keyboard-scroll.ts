@@ -19,7 +19,7 @@ const keepFrames = 40;
 
 export function keepAboveKeyboard(box: HTMLElement, list: HTMLElement) {
   const viewport = window.visualViewport;
-  if (!viewport || !matchMedia("(pointer: coarse)").matches) return () => {};
+  if (!viewport || !window.matchMedia?.("(pointer: coarse)").matches) return () => {};
   const { scroller } = findDragScroller(list);
   let frame = 0;
   const keep = () => {
