@@ -315,9 +315,12 @@ valid label. A record that spans a period, as a visit does, belongs to one label
   screen at `/?demo` and reaches the projects page through Get Started, which starts the demo
   tour (AD #139) over the seeded projects once they and the people have loaded, instead of
   opening the Add project form. A reload or Back does not start it again. A returning visitor is
-  sent to the projects page, without the tour. Only `?label=NAME`
-  is read from the address. Any other query is ignored, so the address cannot choose another
-  account.
+  sent to the projects page, without the tour. Only `?label=NAME` and `zone` (the browser's time
+  zone, AD #198) are read from the address. Any other query is ignored, so the address cannot
+  choose another account.
+- A link cannot carry the browser's time zone, so a new visitor whose address has no `zone` is
+  first given a blank page whose script opens the same address again with `zone` added (replacing
+  it in the history). That page sets no cookies. An empty or unknown `zone` is UTC.
 - The first `/demo` in a browser gives it a random word (cookie `abodeo_visitor`, sent to the
   whole site, as `/demo` and `/api` both read it). Sign-in, visit and site visit records store the label and the word
   (`visitor_word`). With no label in the address, the word is the label. Visits under different
@@ -345,8 +348,10 @@ valid label. A record that spans a period, as a visit does, belongs to one label
   Saturday whose start is still ahead". A reset works the rule out again from the new visitor's
   today, so a seeded Sunday brunch at 10:00 is the next Sunday at 10:00 whenever `/demo` is
   opened, and never a time already past. An appointment keeps its time of day and length, and one
-  with a time zone is sent as wall time and zone. A due date counts until the end of its day (UTC).
-  A save is refused (422, "a due date or an appointment has already passed") if a due date or a
+  with a time zone is sent as wall time and zone. A due date or all-day appointment counts until
+  the end of its day in the browser's time zone (AD #198): the visitor's on a reset, Robin's when
+  saving. The welcome screen's calendar put-back uses the zone of the reset, kept in the
+  `abodeo_demo_calendar` cookie. A save is refused (422, "a due date or an appointment has already passed") if a due date or a
   start has passed, so author dates that are still ahead on the day of saving, such as the coming
   Sunday, the coming Saturday and a date two weeks on. A seed saved before this change has no
   rules and keeps its fixed dates. No SQL change: rules are stored in the seed's JSON.

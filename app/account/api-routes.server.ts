@@ -97,11 +97,12 @@ export const apiRoutes: ApiRoute[] = [
       handleSeedCalendarRequest(request, {
         readSessionUserId: runtime.readSessionUserId,
         store: runtime.seed,
-        restoreAppointments: (userId, appointments) =>
+        restoreAppointments: (userId, appointments, timeZone) =>
           restoreSeedAppointments(
             runtime.seedAppointments,
             userId,
             appointments,
+            timeZone,
           ),
       }),
   },

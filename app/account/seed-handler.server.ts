@@ -1,6 +1,7 @@
 // The demo seed endpoints (AD #138 Demo Entry And Seed).
 // - accountSeedPath: GET says whether the seed control shows and what the
-//   saved seed holds, PUT saves it. Only the demo account under one of Robin's
+//   saved seed holds, PUT saves it, with dates judged in the time zone the
+//   browser sends (AD #198 Demo Due Dates In The Visitor's Day). Only the demo account under one of Robin's
 //   own labels may save. The label is a cookie the browser sets itself, so
 //   this is a convenience for Robin, not a lock.
 // - accountSeedCalendarPath: POST puts the seed's appointments back in the
@@ -15,7 +16,11 @@ import { accountStoreTimeout, withTimeout } from "../server/timeout.server";
 import type { ReadSessionUserId } from "./account-auth.server";
 import type { SeedAppointment } from "../calendar/demo-seed-appointments.server";
 import type { SeedCalendarResponse, SeedStatusResponse } from "./account-api";
-import { clearCalendarDueCookie, isCalendarDue } from "./demo-sign-in.server";
+import {
+  clearCalendarDueCookie,
+  readCalendarDueZone,
+} from "./demo-sign-in.server";
+import { readTimeZone } from "./demo-seed-dates";
 import {
   SeedPastDateError,
   SeedTooLargeError,
@@ -52,6 +57,17 @@ export type SeedRequestDependencies = {
   timeout?: number;
   reportFailure?: (code: string | undefined) => void;
 };
+
+// The time zone in a save's body, or UTC when there is none or it cannot be
+// read.
+async function readSaveTimeZone(request: Request) {
+  try {
+    const body: unknown = await request.json();
+    return readTimeZone((body as { timeZone?: unknown } | null)?.timeZone);
+  } catch {
+    return "UTC";
+  }
+}
 
 function reportSeedFailure(code: string | undefined) {
   console.error(JSON.stringify({ type: "account_seed_failed", code }));
@@ -91,12 +107,13 @@ export async function handleSeedRequest(
       } satisfies SeedStatusResponse);
     }
     if (!canSave) return respondWithError(403, "not_allowed");
+    const timeZone = await readSaveTimeZone(request);
     const projectIds = await withTimeout(store.readProjectIds(userId), timeout);
     // Google can be slow, so it has its own limits rather than this one.
     const appointments = await collectAppointments(userId, projectIds);
     return respondWithJson(
       200,
-      await withTimeout(store.save(userId, appointments), timeout),
+      await withTimeout(store.save(userId, appointments, timeZone), timeout),
     );
   } catch (error) {
     if (error instanceof SeedTooLargeError) {
@@ -113,10 +130,12 @@ export async function handleSeedRequest(
 export type SeedCalendarDependencies = {
   readSessionUserId: ReadSessionUserId;
   store: Pick<DemoSeedStore, "isDemoAccount" | "readAppointments">;
-  // Puts the calendar back to the appointments. Reports its own failures.
+  // Puts the calendar back to the appointments, with all-day events moved by
+  // today in the time zone. Reports its own failures.
   restoreAppointments: (
     userId: string,
     appointments: SeedAppointment[],
+    timeZone: string,
   ) => Promise<void>;
   timeout?: number;
   reportFailure?: (code: string | undefined) => void;
@@ -144,14 +163,17 @@ export async function handleSeedCalendarRequest(
       timeout,
     );
     if (userId === undefined) return respondWithError(401, "not_signed_in");
+    // The visitor's time zone, which /demo reset the projects with.
+    const timeZone = readCalendarDueZone(request.headers);
     const restored =
-      isCalendarDue(request.headers) &&
+      timeZone !== undefined &&
       (await withTimeout(store.isDemoAccount(userId), timeout));
     if (restored) {
       // Google can be slow, so it has its own limits rather than this one.
       await restoreAppointments(
         userId,
         await withTimeout(store.readAppointments(), timeout),
+        timeZone,
       );
     }
     const response = respondWithJson(200, {

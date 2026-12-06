@@ -111,7 +111,7 @@ describe("restoreSeedAppointments", () => {
     fake.store.links.set(userId, "calendar-0");
     await addEvent("p1", "A visitor's own event");
     await addEvent("a-project-the-reset-removed", "Another visitor's event");
-    await restoreSeedAppointments(dependencies, userId, [seedEvent]);
+    await restoreSeedAppointments(dependencies, userId, [seedEvent], "UTC");
     expect(fake.store.links.get(userId)).toBe("calendar-0");
     expect(fake.calendar.calendars.size).toBe(1);
     expect(
@@ -142,6 +142,7 @@ describe("restoreSeedAppointments", () => {
       { ...dependencies, now: () => thursday },
       userId,
       [brunch],
+      "UTC",
     );
     const [event] = fake.calendar.calendars.get("calendar-0")!.events;
     expect(event.start).toEqual({
@@ -159,14 +160,14 @@ describe("restoreSeedAppointments", () => {
     fake.calendar.calendars.set("calendar-0", { summary: "A", events: [] });
     fake.store.links.set(userId, "calendar-0");
     await addEvent("p1", "A visitor's own event");
-    await restoreSeedAppointments(dependencies, userId, []);
+    await restoreSeedAppointments(dependencies, userId, [], "UTC");
     expect(fake.store.links.get(userId)).toBe("calendar-0");
     expect(fake.calendar.calendars.get("calendar-0")!.events).toEqual([]);
   });
 
   it("makes the calendar with the first seed event when there is none yet", async () => {
     const { fake, dependencies } = await setup();
-    await restoreSeedAppointments(dependencies, userId, [seedEvent, seedEvent]);
+    await restoreSeedAppointments(dependencies, userId, [seedEvent, seedEvent], "UTC");
     expect(fake.calendar.calendars.size).toBe(1);
     const madeId = fake.store.links.get(userId)!;
     expect(fake.calendar.calendars.get(madeId)!.events).toHaveLength(2);
@@ -176,7 +177,7 @@ describe("restoreSeedAppointments", () => {
     const { fake, dependencies } = await setup({ stored: false });
     fake.calendar.calendars.set("calendar-0", { summary: "A", events: [] });
     fake.store.links.set(userId, "calendar-0");
-    await restoreSeedAppointments(dependencies, userId, [seedEvent]);
+    await restoreSeedAppointments(dependencies, userId, [seedEvent], "UTC");
     expect(fake.calendar.calendars.has("calendar-0")).toBe(true);
     expect(fake.calendar.tokensUsed).toEqual([]);
   });
@@ -187,7 +188,7 @@ describe("restoreSeedAppointments", () => {
     fake.store.links.set(userId, "calendar-0");
     await addEvent("p1", "A visitor's own event");
     fake.calendar.failures.deleteEvent = "google_500";
-    await restoreSeedAppointments(dependencies, userId, [seedEvent]);
+    await restoreSeedAppointments(dependencies, userId, [seedEvent], "UTC");
     expect(failures).toEqual(["restore:google_500"]);
   });
 });

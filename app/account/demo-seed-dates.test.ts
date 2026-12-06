@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   dateFromRule,
   moveEvent,
+  readTimeZone,
   ruleForDate,
   ruleForEvent,
   SeedPastDateError,
@@ -167,5 +168,82 @@ describe("ruleForEvent and moveEvent (appointments)", () => {
     );
     expect(moved.start).toEqual({ date: "2026-11-22" });
     expect(moved.end).toEqual({ date: "2026-11-23" });
+  });
+});
+
+// AD #198 Demo Due Dates In The Visitor's Day: a whole day ends at midnight in
+// the browser's time zone.
+describe("whole days in the browser's time zone", () => {
+  // Saturday 5 December 2026, 20:00 UTC: Sunday 09:00 in Auckland.
+  const aucklandSunday = Date.parse("2026-12-05T20:00:00Z");
+  // Sunday 6 December 2026, 04:00 UTC: Saturday 20:00 in Los Angeles.
+  const losAngelesSaturday = Date.parse("2026-12-06T04:00:00Z");
+  const auckland = "Pacific/Auckland";
+  const losAngeles = "America/Los_Angeles";
+
+  it("refuses a due date that is yesterday east of UTC, though UTC's today", () => {
+    expect(() => ruleForDate("2026-12-05", aucklandSunday, auckland)).toThrow(
+      SeedPastDateError,
+    );
+    expect(ruleForDate("2026-12-06", aucklandSunday, auckland)).toEqual({
+      weekday: sunday,
+      nth: 1,
+    });
+  });
+
+  it("accepts a due date that is today west of UTC, though UTC's yesterday", () => {
+    expect(ruleForDate("2026-12-05", losAngelesSaturday, losAngeles)).toEqual({
+      weekday: saturday,
+      nth: 1,
+    });
+    expect(() =>
+      ruleForDate("2026-12-04", losAngelesSaturday, losAngeles),
+    ).toThrow(SeedPastDateError);
+  });
+
+  it("never gives a date before the visitor's today east of UTC", () => {
+    const rule = { weekday: saturday, nth: 1 };
+    expect(dateFromRule(rule, aucklandSunday)).toBe("2026-12-05");
+    expect(dateFromRule(rule, aucklandSunday, auckland)).toBe("2026-12-12");
+  });
+
+  it("keeps the visitor's today west of UTC", () => {
+    const rule = { weekday: saturday, nth: 1 };
+    expect(dateFromRule(rule, losAngelesSaturday)).toBe("2026-12-12");
+    expect(dateFromRule(rule, losAngelesSaturday, losAngeles)).toBe(
+      "2026-12-05",
+    );
+  });
+
+  it("moves an all-day event by the visitor's today", () => {
+    const fair: CalendarEvent = {
+      summary: "Craft fair",
+      description: "",
+      start: { date: "2026-11-21" },
+      end: { date: "2026-11-22" },
+    };
+    const rule = { weekday: saturday, nth: 1 };
+    expect(ruleForEvent(fair, tuesday, auckland)).toEqual(rule);
+    const moved = moveEvent(fair, rule, aucklandSunday, auckland);
+    expect(moved.start).toEqual({ date: "2026-12-12" });
+    expect(moved.end).toEqual({ date: "2026-12-13" });
+  });
+
+  it("leaves a timed start to its own instant", () => {
+    expect(ruleForEvent(brunch, tuesday, auckland)).toEqual(
+      ruleForEvent(brunch, tuesday),
+    );
+  });
+});
+
+describe("readTimeZone", () => {
+  it("keeps a zone the server knows", () => {
+    expect(readTimeZone("Europe/Zurich")).toBe("Europe/Zurich");
+  });
+
+  it("gives UTC for anything else", () => {
+    for (const value of [undefined, "", "Not/AZone", 1, null]) {
+      expect(readTimeZone(value)).toBe("UTC");
+    }
   });
 });

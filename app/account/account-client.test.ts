@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { reportDemoEvent, reportVisit } from "./account-client";
+import { reportDemoEvent, reportVisit, saveSeed } from "./account-client";
 
 // The kind of event in the report sent by a fetch call.
 function readKindSent(fetchFn: ReturnType<typeof vi.fn>, call: number) {
@@ -91,5 +91,17 @@ describe("reportVisit", () => {
       .fn()
       .mockResolvedValue(new Response(null, { status: 503 }));
     await expect(reportVisit(false, fetchFn)).rejects.toThrow();
+  });
+});
+
+describe("saveSeed", () => {
+  it("sends the browser's time zone, in which a date that has gone is refused (AD #198)", async () => {
+    const fetchFn = vi.fn(async () => new Response(null, { status: 422 }));
+    expect(await saveSeed(fetchFn, "Europe/Zurich")).toBe("past-date");
+    const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({
+      timeZone: "Europe/Zurich",
+    });
   });
 });

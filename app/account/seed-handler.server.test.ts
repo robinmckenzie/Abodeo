@@ -11,11 +11,12 @@ import { createMemoryDemoSeedStore } from "./test-demo-seed.server";
 
 function setup(userId: string | null = "demo-user") {
   const store = createMemoryDemoSeedStore("demo-user");
-  const handle = (method: string, cookie?: string) =>
+  const handle = (method: string, cookie?: string, body?: string) =>
     handleSeedRequest(
       new Request(`http://localhost:5173${accountSeedPath}`, {
         method,
         headers: cookie ? { Cookie: cookie } : {},
+        body,
       }),
       {
         readSessionUserId: async () => userId ?? undefined,
@@ -89,6 +90,16 @@ describe("handleSeedRequest", () => {
     });
   });
 
+  it("judges the dates in the browser's time zone, or UTC without one", async () => {
+    const { handle, store } = setup();
+    const body = JSON.stringify({ timeZone: "Pacific/Auckland" });
+    await handle("PUT", "abodeo_label=robin", body);
+    await handle("PUT", "abodeo_label=robin");
+    await handle("PUT", "abodeo_label=robin", "{ not json");
+    await handle("PUT", "abodeo_label=robin", '{"timeZone":"Not/AZone"}');
+    expect(store.timeZones).toEqual(["Pacific/Auckland", "UTC", "UTC", "UTC"]);
+  });
+
   it("saves the appointments of the projects", async () => {
     const { store, handle } = setup();
     const saved = await handle("PUT", "abodeo_label=robin");
@@ -133,11 +144,11 @@ describe("handleSeedRequest", () => {
 });
 
 describe("handleSeedCalendarRequest", () => {
-  const due = "abodeo_demo_calendar=1";
+  const due = "abodeo_demo_calendar=Europe%2FZurich";
 
   function setup(userId: string | null = "demo-user") {
     const store = createMemoryDemoSeedStore("demo-user");
-    const restores: { userId: string; count: number }[] = [];
+    const restores: { userId: string; count: number; timeZone: string }[] = [];
     const handle = (cookie?: string, method = "POST") =>
       handleSeedCalendarRequest(
         new Request(`http://localhost:5173${accountSeedCalendarPath}`, {
@@ -147,8 +158,12 @@ describe("handleSeedCalendarRequest", () => {
         {
           readSessionUserId: async () => userId ?? undefined,
           store,
-          restoreAppointments: async (restoredFor, appointments) => {
-            restores.push({ userId: restoredFor, count: appointments.length });
+          restoreAppointments: async (restoredFor, appointments, timeZone) => {
+            restores.push({
+              userId: restoredFor,
+              count: appointments.length,
+              timeZone,
+            });
           },
           reportFailure: () => {},
         },
@@ -158,7 +173,9 @@ describe("handleSeedCalendarRequest", () => {
 
   it("puts the seed's appointments back when /demo left it due, and marks it done", async () => {
     const { store, restores, handle } = setup();
-    await store.save("demo-user", [
+    await store.save(
+      "demo-user",
+      [
       {
         projectId: "p1",
         event: {
@@ -168,13 +185,18 @@ describe("handleSeedCalendarRequest", () => {
           end: { date: "2026-12-02" },
         },
       },
-    ]);
+      ],
+      "UTC",
+    );
     const response = await handle(`abodeo_label=Acme; ${due}`);
     expect(await response.json()).toEqual({ restored: true });
-    expect(restores).toEqual([{ userId: "demo-user", count: 1 }]);
+    // In the time zone /demo reset the projects with.
+    expect(restores).toEqual([
+      { userId: "demo-user", count: 1, timeZone: "Europe/Zurich" },
+    ]);
     // The cookie is removed, at the path it was set for.
     const cookie = response.headers.get("Set-Cookie") ?? "";
-    expect(cookie).toContain("abodeo_demo_calendar=1; Max-Age=0");
+    expect(cookie).toContain("abodeo_demo_calendar=; Max-Age=0");
     expect(cookie).toContain(`Path=${accountSeedCalendarPath}`);
   });
 

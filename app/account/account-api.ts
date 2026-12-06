@@ -89,6 +89,10 @@ export type AccountErrorCode =
   | "unavailable";
 
 // What the saved seed holds, and when it was saved (an ISO time).
+// A save of the demo seed: the browser's time zone, in which a date that has
+// gone cannot be saved (AD #198 Demo Due Dates In The Visitor's Day).
+export type SeedSaveRequest = { timeZone: string };
+
 export type SeedSaveResponse = {
   savedAt: string;
   projectCount: number;

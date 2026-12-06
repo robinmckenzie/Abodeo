@@ -136,7 +136,7 @@ describe("createDemoSeedStore", () => {
   it("saves the projects as stored, and the people", async () => {
     const { database, readSeed } = createFakeSeedDatabase();
     const store = createDemoSeedStore(database);
-    const saved = await store.save("demo-user", []);
+    const saved = await store.save("demo-user", [], "UTC");
     expect(saved).toMatchObject({ projectCount: 2, peopleCount: 0 });
     expect(JSON.parse(readSeed()!.projects)).toEqual([
       { id: "p1", data: { name: "Apples" } },
@@ -160,7 +160,7 @@ describe("createDemoSeedStore", () => {
         },
       },
     ];
-    const saved = await store.save("demo-user", appointments);
+    const saved = await store.save("demo-user", appointments, "UTC");
     expect(saved.appointmentCount).toBe(1);
     expect(await store.readAppointments()).toEqual([
       { ...appointments[0], rule: { weekday: 2, nth: 3 } },
@@ -171,9 +171,9 @@ describe("createDemoSeedStore", () => {
   it("replaces the earlier seed on a second save", async () => {
     const { database, projectRows, readSeed } = createFakeSeedDatabase();
     const store = createDemoSeedStore(database);
-    await store.save("demo-user", []);
+    await store.save("demo-user", [], "UTC");
     projectRows.pop();
-    const second = await store.save("demo-user", []);
+    const second = await store.save("demo-user", [], "UTC");
     expect(second.projectCount).toBe(1);
     expect(JSON.parse(readSeed()!.projects)).toHaveLength(1);
     expect(await store.readSaved()).toEqual({
@@ -188,7 +188,7 @@ describe("createDemoSeedStore", () => {
   it("replaces the seed's images with the account's, and counts them", async () => {
     const { database, imageSizes, events } = createFakeSeedDatabase();
     Object.assign(imageSizes, { largest: 500_000, total: 900_000, count: 3 });
-    const saved = await createDemoSeedStore(database).save("demo-user", []);
+    const saved = await createDemoSeedStore(database).save("demo-user", [], "UTC");
     expect(saved.imageCount).toBe(3);
     expect(events).toEqual(["delete images", "copy images"]);
   });
@@ -198,7 +198,7 @@ describe("createDemoSeedStore", () => {
       createFakeSeedDatabase();
     Object.assign(imageSizes, { largest: 1024 * 1024 + 1, total: 2_000_000 });
     await expect(
-      createDemoSeedStore(database).save("demo-user", []),
+      createDemoSeedStore(database).save("demo-user", [], "UTC"),
     ).rejects.toBeInstanceOf(SeedTooLargeError);
     expect(readSeed()).toBeNull();
     expect(imageCopies()).toBe(0);
@@ -208,7 +208,7 @@ describe("createDemoSeedStore", () => {
     const { database, imageSizes } = createFakeSeedDatabase();
     Object.assign(imageSizes, { largest: 900_000, total: 4 * 1024 * 1024 + 1 });
     await expect(
-      createDemoSeedStore(database).save("demo-user", []),
+      createDemoSeedStore(database).save("demo-user", [], "UTC"),
     ).rejects.toBeInstanceOf(SeedTooLargeError);
   });
 
@@ -216,7 +216,7 @@ describe("createDemoSeedStore", () => {
     it("saves a due date as a weekday and a count, keeping the data", async () => {
       const { database, projectRows, readSeed } = createFakeSeedDatabase();
       projectRows[0].data = { name: "Brunch", dueDate: "2026-11-22" };
-      await createDemoSeedStore(database, tuesday).save("demo-user", []);
+      await createDemoSeedStore(database, tuesday).save("demo-user", [], "UTC");
       expect(JSON.parse(readSeed()!.projects)).toEqual([
         {
           id: "p1",
@@ -231,7 +231,7 @@ describe("createDemoSeedStore", () => {
       const { database, projectRows, readSeed } = createFakeSeedDatabase();
       projectRows[0].data = { dueDate: "2026-11-16" };
       await expect(
-        createDemoSeedStore(database, tuesday).save("demo-user", []),
+        createDemoSeedStore(database, tuesday).save("demo-user", [], "UTC"),
       ).rejects.toBeInstanceOf(SeedPastDateError);
       expect(readSeed()).toBeNull();
     });
@@ -248,7 +248,7 @@ describe("createDemoSeedStore", () => {
         },
       };
       await expect(
-        createDemoSeedStore(database, tuesday).save("demo-user", [past]),
+        createDemoSeedStore(database, tuesday).save("demo-user", [past], "UTC"),
       ).rejects.toBeInstanceOf(SeedPastDateError);
     });
 
@@ -256,20 +256,54 @@ describe("createDemoSeedStore", () => {
       const { database, projectRows, insertedProjects } =
         createFakeSeedDatabase();
       projectRows[0].data = { name: "Brunch", dueDate: "2026-11-22" };
-      await createDemoSeedStore(database, tuesday).save("demo-user", []);
+      await createDemoSeedStore(database, tuesday).save("demo-user", [], "UTC");
       const thursday = () => Date.parse("2026-12-03T09:00:00Z");
-      await createDemoSeedStore(database, thursday).reset("demo-user");
+      await createDemoSeedStore(database, thursday).reset("demo-user", "UTC");
       expect(insertedProjects()).toEqual([
         { id: "p1", data: { name: "Brunch", dueDate: "2026-12-06" } },
         { id: "p2", data: { name: "Bread" } },
       ]);
+    });
+
+    // AD #198 Demo Due Dates In The Visitor's Day.
+    it("resets a seed saved in UTC, as before AD #198, in the visitor's time zone", async () => {
+      const { database, projectRows, insertedProjects } =
+        createFakeSeedDatabase();
+      projectRows[0].data = { name: "Fair", dueDate: "2026-11-21" };
+      await createDemoSeedStore(database, tuesday).save("demo-user", [], "UTC");
+      // Saturday 20:00 UTC: Sunday morning in Auckland, so Saturday has gone.
+      const aucklandSunday = () => Date.parse("2026-12-05T20:00:00Z");
+      await createDemoSeedStore(database, aucklandSunday).reset(
+        "demo-user",
+        "Pacific/Auckland",
+      );
+      expect(insertedProjects()[0]).toEqual({
+        id: "p1",
+        data: { name: "Fair", dueDate: "2026-12-12" },
+      });
+    });
+
+    it("saves a due date of the saver's today west of UTC, though UTC's yesterday", async () => {
+      const { database, projectRows, readSeed } = createFakeSeedDatabase();
+      projectRows[0].data = { dueDate: "2026-12-05" };
+      // Sunday 04:00 UTC: Saturday evening in Los Angeles.
+      const losAngelesSaturday = () => Date.parse("2026-12-06T04:00:00Z");
+      await createDemoSeedStore(database, losAngelesSaturday).save(
+        "demo-user",
+        [],
+        "America/Los_Angeles",
+      );
+      expect(JSON.parse(readSeed()!.projects)[0].dueRule).toEqual({
+        weekday: 6,
+        nth: 1,
+      });
     });
   });
 
   describe("reset", () => {
     it("changes nothing when no seed has been saved", async () => {
       const { database, statements } = createFakeSeedDatabase();
-      expect(await createDemoSeedStore(database).reset("demo-user")).toBe(
+      expect(await createDemoSeedStore(database).reset("demo-user", "UTC")).toBe(
         false,
       );
       expect(statements).toEqual([]);
@@ -278,9 +312,9 @@ describe("createDemoSeedStore", () => {
     it("replaces the account's projects, images and people with the seed", async () => {
       const { database, statements } = createFakeSeedDatabase();
       const store = createDemoSeedStore(database);
-      await store.save("demo-user", []);
+      await store.save("demo-user", [], "UTC");
       statements.length = 0;
-      expect(await store.reset("demo-user")).toBe(true);
+      expect(await store.reset("demo-user", "UTC")).toBe(true);
       expect(statements[1]).toBe("delete from project where user_id = $1");
       expect(statements.slice(2)).toEqual([
         "insert into project",
