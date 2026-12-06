@@ -288,6 +288,28 @@ export function TaskList({
     return () => window.removeEventListener("resize", refit);
   }, [isEditing]);
 
+  // On a phone, the box for adding tasks stays above the on-screen keyboard,
+  // also as added tasks push it down.
+  const stopKeepingEntryRef = useRef<(() => void) | null>(null);
+  const stopKeepingEntry = () => {
+    stopKeepingEntryRef.current?.();
+    stopKeepingEntryRef.current = null;
+  };
+  const keepEntryAboveKeyboard = () => {
+    stopKeepingEntry();
+    // Found through its section, as there is no list without tasks.
+    const entry = entryRef.current;
+    const section = entry?.parentElement;
+    if (entry && section) {
+      stopKeepingEntryRef.current = keepAboveKeyboard(entry, section);
+    }
+  };
+  useEffect(() => {
+    if (document.activeElement === entryRef.current) keepEntryAboveKeyboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as tasks are added
+  }, [tasks.length]);
+  useEffect(() => stopKeepingEntry, []);
+
   // On a phone, the title being edited stays above the on-screen keyboard.
   useEffect(() => {
     const box = titleInputRef.current;
@@ -762,6 +784,8 @@ export function TaskList({
         aria-label="Add tasks, one per line"
         aria-describedby={failure ? `${id}-failure` : undefined}
         onChange={(event) => changeText(event.target.value)}
+        onFocus={keepEntryAboveKeyboard}
+        onBlur={stopKeepingEntry}
         onKeyDown={(event) => {
           if (event.key !== "Enter" || event.shiftKey) return;
           if (event.nativeEvent.isComposing) return;
