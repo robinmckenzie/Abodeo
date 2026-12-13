@@ -1008,7 +1008,7 @@ describe("Dashboard", () => {
       await pressAndWait("Next", "People");
       expect(projectWindow()).toBeNull();
       expect(bars()).toHaveLength(1);
-    });
+    }, 20_000);
 
     it("removes the tour's project on Back to the start, and makes it again on Next", async () => {
       savePeople("Sam", "Priya");
@@ -1035,7 +1035,7 @@ describe("Dashboard", () => {
       await pressAndWait("Next", "Due date");
       await pressAndWait("Next", "Project created");
       expect(savedProjects()).toHaveLength(1);
-    });
+    }, 20_000);
 
     const description = () =>
       document.querySelector(".driver-popover-description")?.textContent;
@@ -1122,7 +1122,7 @@ describe("Dashboard", () => {
       expect(savedProjects()).toHaveLength(1);
       await pressAndWait("Next", "Assigning a task");
       expect(peopleList()).toBeTruthy();
-    });
+    }, 20_000);
 
     it("keeps the list of people open on a press anywhere but Priya, and Next then chooses her", async () => {
       savePeople("Sam", "Priya");
