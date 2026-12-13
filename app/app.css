@@ -9,7 +9,7 @@
   --card: #fff;
   --hover: #ece9e1;
   --hover-red: #f8e9e6;
-  --row-tint: var(--row-tint);
+  --row-tint: #f6f3ec;
   --muted: #6b665c;
   --red: #a12a2a;
   --red-hover: #7e1f1f;
@@ -22,6 +22,9 @@
   --faint: #a39d90;
   --done: #8a8478;
   --key-edge: #ccc;
+  --key-face: #f7f5ef;
+  --date-foot: #f2f0ea;
+  --panel-border: #ddd;
   --error-border: #d9777a;
   --error-bg: #fdecec;
   /* Round icon buttons: the button, the icon in it, its line weight (in the
@@ -108,6 +111,9 @@ body {
   --faint: #6f6a60;
   --done: #7d786e;
   --key-edge: #55524a;
+  --key-face: #34322d;
+  --date-foot: #2a2925;
+  --panel-border: #45423b;
   --error-border: #9c4a4a;
   --error-bg: #3a2020;
 }
@@ -930,7 +936,7 @@ html:has(.app-layout) {
   padding-top: 0.5rem;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: linear-gradient(var(--card), var(--row-tint));
+  background: linear-gradient(var(--card), var(--date-foot));
   box-shadow: 0 1px 2px rgb(26 26 26 / 0.08);
   color: var(--ink-soft);
   line-height: 1;
@@ -1308,7 +1314,7 @@ html:has(.app-layout) {
   z-index: 2;
   max-width: calc(13.5rem - 16px);
   padding: 8px 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
   background: var(--card);
   color: var(--ink);
@@ -1354,7 +1360,7 @@ html:has(.app-layout) {
   padding: 1px 5px;
   border: 1px solid var(--key-edge);
   border-radius: 4px;
-  background: var(--row-tint);
+  background: var(--key-face);
   box-shadow: 0 1px 0 var(--key-edge);
   font: inherit;
   font-weight: 600;
@@ -2355,6 +2361,27 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   fill: rgb(255 255 255 / 0.66);
 }
 
+/* In dark mode, a light arrow on dark circles. */
+[data-theme="dark"] .image-viewer-previous,
+[data-theme="dark"] .image-viewer-next {
+  background: rgb(0 0 0 / 0.3);
+}
+
+[data-theme="dark"] .image-viewer-previous:not([aria-disabled]),
+[data-theme="dark"] .image-viewer-next:not([aria-disabled]) {
+  color: var(--ink);
+}
+
+[data-theme="dark"] .image-viewer-previous:not([aria-disabled]) circle,
+[data-theme="dark"] .image-viewer-next:not([aria-disabled]) circle {
+  fill: rgb(0 0 0 / 0.5);
+}
+
+[data-theme="dark"] .image-viewer-previous:hover:not([aria-disabled]),
+[data-theme="dark"] .image-viewer-next:hover:not([aria-disabled]) {
+  background: var(--hover);
+}
+
 .image-viewer-previous:hover:not([aria-disabled]) circle,
 .image-viewer-next:hover:not([aria-disabled]) circle {
   fill: none;
@@ -2549,6 +2576,18 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
 
 .app-menu-list a[aria-current="page"] {
   font-weight: 600;
+}
+
+/* The theme toggle holds both names and icons, so that the right one shows
+   from the first frame, before the app has loaded. */
+.theme-toggle-light,
+[data-theme="dark"] .theme-toggle-dark {
+  display: contents;
+}
+
+.theme-toggle-dark,
+[data-theme="dark"] .theme-toggle-light {
+  display: none;
 }
 
 /* The screens' icons (icons.tsx): lighter in the menu, darker on hover, and
@@ -2983,6 +3022,42 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   font-size: 0.85rem;
 }
 
+/* driver.js's own colours are light only, so dark mode replaces them. The
+   arrow is a border, coloured on the side that shows. */
+[data-theme="dark"] .driver-popover.tour-popover {
+  background-color: var(--card);
+}
+
+[data-theme="dark"] .tour-popover .driver-popover-arrow-side-left {
+  border-left-color: var(--card);
+}
+
+[data-theme="dark"] .tour-popover .driver-popover-arrow-side-right {
+  border-right-color: var(--card);
+}
+
+[data-theme="dark"] .tour-popover .driver-popover-arrow-side-top {
+  border-top-color: var(--card);
+}
+
+[data-theme="dark"] .tour-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--card);
+}
+
+[data-theme="dark"] .tour-popover .driver-popover-progress-text {
+  color: var(--muted);
+}
+
+[data-theme="dark"] .tour-popover .driver-popover-footer-btn {
+  background-color: var(--card);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .tour-popover .driver-popover-footer-btn:hover,
+[data-theme="dark"] .tour-popover .driver-popover-footer-btn:focus {
+  background-color: var(--hover);
+}
+
 /* Inside the project's window, the bubble sits within the highlighted area,
    which driver.js makes unclickable along with everything in it. The bubble
    stays clickable; its buttons are disabled while the tour acts. */
@@ -3104,7 +3179,7 @@ html[data-has-projects] .welcome .keyboard-shortcuts {
   margin-bottom: 1px;
   border: 1px solid var(--key-edge);
   border-radius: 4px;
-  background: var(--row-tint);
+  background: var(--key-face);
   box-shadow: 0 1px 0 var(--key-edge);
 }
 
